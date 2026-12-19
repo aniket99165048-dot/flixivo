@@ -1,0 +1,10 @@
+{
+  "name": "streambox",
+  "private": true,
+  "scripts": {
+    "build": "mkdir -p dist/css dist/js && cp index.html dist/ && cp css/style.css dist/css/ && javascript-obfuscator js/app.js --output dist/js/app.js --compact true --control-flow-flattening true --string-array true --string-array-encoding base64"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "^4.1.1"
+  }
+}

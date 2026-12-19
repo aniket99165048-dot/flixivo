@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamBox — Watch Latest Movies Online</title>
+  <meta name="description" content="Stream the latest trending, Hindi, and Hollywood movies online with instant multi-server playback." />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="logo" id="logo-btn">STREAMBOX</div>
+      <form id="search-form" class="search-box">
+        <input type="text" id="search-input" placeholder="Search movie or TMDB ID..." />
+        <button type="submit">Search</button>
+      </form>
+      <a id="telegram-link" class="tg-btn" href="https://t.me/YOUR_CHANNEL" target="_blank" rel="noopener">
+        Join Telegram
+      </a>
+    </div>
+
+    <div class="tabs-bar">
+      <button class="tab active" data-endpoint="/movie/now_playing">Latest</button>
+      <button class="tab" data-endpoint="/trending/movie/week">Trending</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_original_language=hi&sort_by=popularity.desc">Hindi</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=28&sort_by=popularity.desc">Action</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=27&sort_by=popularity.desc">Horror</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=35&sort_by=popularity.desc">Comedy</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=878&sort_by=popularity.desc">Sci-Fi</button>
+      <button class="tab" data-mode="watchlist">★ My List</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Video Player -->
+    <section id="player-section">
+      <div class="player-top">
+        <h2 id="now-playing-title">Movie Title</h2>
+        <div class="player-actions">
+          <button id="watchlist-btn">+ My List</button>
+          <button id="share-btn">Copy Link</button>
+          <button id="close-player">Close</button>
+        </div>
+      </div>
+
+      <div class="video-wrapper">
+        <iframe id="stream-frame" allowfullscreen allow="autoplay; fullscreen"></iframe>
+
+        <!-- Your 5-Second Pre-Play Ad Overlay -->
+        <div id="preplay-ad" class="preplay-ad">
+          <div class="preplay-ad-box">
+            <!-- PASTE YOUR 300x250 AD CODE (Adsterra / Monetag / Sponsor Banner) HERE -->
+            <span>Advertisement</span>
+          </div>
+          <button id="skip-ad-btn" disabled>Skip Ad in 5s</button>
+        </div>
+      </div>
+
+      <div class="server-bar" id="server-bar"></div>
+
+      <!-- Your Banner Ad Slot Below Player -->
+      <div class="ad-slot" id="ad-below-player">
+        <!-- PASTE YOUR 728x90 / 320x50 BANNER AD SCRIPT HERE -->
+        <span>Your Banner Ad Slot</span>
+      </div>
+
+      <div class="movie-details">
+        <div class="movie-details-meta" id="movie-meta"></div>
+        <p id="movie-overview"></p>
+      </div>
+
+      <div id="similar-wrap" style="display:none;">
+        <div class="section-title">More Like This</div>
+        <div id="similar-strip" class="strip"></div>
+      </div>
+    </section>
+
+    <!-- Continue Watching -->
+    <section id="continue-section" style="display:none;">
+      <div class="section-title">Continue Watching</div>
+      <div id="continue-strip" class="strip"></div>
+    </section>
+
+    <!-- Movie Catalog -->
+    <div class="section-title" id="grid-heading">Latest Releases</div>
+    <div id="movie-grid" class="grid"></div>
+
+    <div class="load-more-wrap">
+      <button id="load-more">Load More</button>
+    </div>
+  </main>
+
+  <footer>
+    This product uses the TMDB API but is not endorsed or certified by TMDB.
+  </footer>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
