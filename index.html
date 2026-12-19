@@ -4,132 +4,224 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flixivo — Watch Latest Movies Online</title>
-  <meta name="description" content="Flixivo — Stream the latest trending, Hindi, and Hollywood movies online with fast playback." />
+  <meta name="description" content="Flixivo — Stream the latest trending, Hindi, South Indian, and Hollywood movies online with instant multi-server playback." />
   <link rel="canonical" href="https://flixivo.vercel.app/" />
-
-  <!-- Open Graph / Social -->
-  <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Flixivo" />
   <meta property="og:title" content="Flixivo — Watch Latest Movies Online" />
-  <meta property="og:description" content="Flixivo — Stream the latest trending, Hindi, and Hollywood movies online with fast playback." />
+  <meta property="og:description" content="Stream trending, Hindi, and Hollywood movies in HD on Flixivo." />
+  <meta property="og:type" content="website" />
   <meta property="og:url" content="https://flixivo.vercel.app/" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Flixivo — Watch Latest Movies Online" />
-  <meta name="twitter:description" content="Flixivo — Stream the latest trending, Hindi, and Hollywood movies online with fast playback." />
-
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
 
-  <header>
-    <div class="header-top">
-      <a href="/" class="logo" id="logo-btn">FLIXIVO</a>
+  <!-- Cinema Mode Dimmer -->
+  <div id="cinema-backdrop" class="cinema-backdrop"></div>
 
-      <form id="search-form" class="search-box" role="search">
-        <label for="search-input" class="sr-only">Search movie or TMDB ID</label>
-        <input
-          type="text"
-          id="search-input"
-          placeholder="Search movie or TMDB ID..."
-          autocomplete="off"
-        />
-        <button type="submit">Search</button>
-      </form>
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="logo" id="logo-btn">
+        <span class="logo-dot"></span>FLIXIVO
+      </div>
 
-      <a
-        id="telegram-link"
-        class="tg-btn"
-        href="https://t.me/YOUR_CHANNEL"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Join Telegram
+      <div class="search-wrap">
+        <form id="search-form" class="search-box" autocomplete="off">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="search-input" placeholder="Search movies or TMDB ID..." />
+          <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">&times;</button>
+        </form>
+        <div id="search-dropdown" class="search-dropdown"></div>
+      </div>
+
+      <a id="telegram-link" class="tg-btn" href="https://t.me/YOUR_CHANNEL" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+        </svg>
+        <span>Telegram</span>
       </a>
     </div>
-
-    <nav class="tabs-bar" aria-label="Movie categories">
-      <button type="button" class="tab active" data-endpoint="/movie/now_playing">Latest</button>
-      <button type="button" class="tab" data-endpoint="/trending/movie/week">Trending</button>
-      <button type="button" class="tab" data-endpoint="/discover/movie" data-params="with_original_language=hi&sort_by=popularity.desc">Hindi</button>
-      <button type="button" class="tab" data-endpoint="/discover/movie" data-params="with_genres=28&sort_by=popularity.desc">Action</button>
-      <button type="button" class="tab" data-endpoint="/discover/movie" data-params="with_genres=27&sort_by=popularity.desc">Horror</button>
-      <button type="button" class="tab" data-endpoint="/discover/movie" data-params="with_genres=35&sort_by=popularity.desc">Comedy</button>
-      <button type="button" class="tab" data-endpoint="/discover/movie" data-params="with_genres=878&sort_by=popularity.desc">Sci-Fi</button>
-      <button type="button" class="tab" data-mode="watchlist">★ My List</button>
-    </nav>
   </header>
 
+  <!-- Cinematic Hero Carousel -->
+  <section id="hero-section" class="hero">
+    <div id="hero-bg" class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content container">
+      <span id="hero-badge" class="hero-badge">Featured Trending</span>
+      <h1 id="hero-title" class="hero-title">Loading Featured...</h1>
+      <div id="hero-meta" class="hero-meta"></div>
+      <p id="hero-overview" class="hero-overview"></p>
+      <div class="hero-actions">
+        <button id="hero-play" class="btn-primary">▶ Watch Now</button>
+        <button id="hero-trailer" class="btn-glass">🎬 Trailer</button>
+        <button id="hero-watchlist" class="btn-glass">+ My List</button>
+      </div>
+      <div class="hero-controls">
+        <div id="hero-dots" class="hero-dots"></div>
+        <div class="hero-arrows">
+          <button id="hero-prev" class="icon-btn" aria-label="Previous">&#8249;</button>
+          <button id="hero-next" class="icon-btn" aria-label="Next">&#8250;</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <main class="container">
-    <!-- Video Player -->
-    <section id="player-section" aria-label="Video player" style="display:none;">
+    <!-- Theater Player Section -->
+    <section id="player-section" class="player-section">
       <div class="player-top">
-        <h2 id="now-playing-title">Movie Title</h2>
+        <div class="player-title-wrap">
+          <span class="live-pill">HD</span>
+          <h2 id="now-playing-title">Movie Title</h2>
+        </div>
         <div class="player-actions">
-          <button type="button" id="watchlist-btn">+ My List</button>
-          <button type="button" id="share-btn">Copy Link</button>
-          <button type="button" id="close-player">Close</button>
+          <button id="lights-btn" class="btn-glass">💡 Lights Off</button>
+          <button id="trailer-btn" class="btn-glass" style="display:none;">🎬 Trailer</button>
+          <button id="watchlist-btn" class="btn-glass">+ My List</button>
+          <button id="share-btn" class="btn-glass">🔗 Share</button>
+          <button id="close-player" class="btn-danger">✕ Close</button>
         </div>
       </div>
 
       <div class="video-wrapper">
-        <iframe
-          id="stream-frame"
-          title="Movie stream player"
-          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-          allowfullscreen
-          referrerpolicy="no-referrer"
-        ></iframe>
+        <iframe id="stream-frame" allowfullscreen allow="autoplay; fullscreen"></iframe>
 
-        <!-- 5-Second Pre-Play Ad Overlay -->
-        <div id="preplay-ad" class="preplay-ad" aria-live="polite">
+        <!-- Pre-Play Ad Overlay (Toggle via ENABLE_PREPLAY_AD in app.js) -->
+        <div id="preplay-ad" class="preplay-ad">
           <div class="preplay-ad-box">
-            <!-- PASTE YOUR 300x250 AD CODE (Adsterra / Monetag / Sponsor Banner) HERE -->
+            <!-- PASTE YOUR 300x250 AD CODE HERE -->
             <span>Advertisement</span>
           </div>
-          <button type="button" id="skip-ad-btn" disabled>Skip Ad in 5s</button>
+          <button id="skip-ad-btn" class="btn-primary" disabled>Skip Ad in 5s</button>
         </div>
       </div>
 
-      <div class="server-bar" id="server-bar" role="group" aria-label="Streaming servers"></div>
+      <div class="player-bar">
+        <div class="server-bar" id="server-bar"></div>
+        <span class="player-tip">If video doesn't load, try switching servers.</span>
+      </div>
 
-      <!-- Banner Ad Slot Below Player -->
+      <!-- Banner Ad Slot Below Player (Change .ad-slot display to flex in style.css when ready) -->
       <div class="ad-slot" id="ad-below-player">
         <!-- PASTE YOUR 728x90 / 320x50 BANNER AD SCRIPT HERE -->
         <span>Your Banner Ad Slot</span>
       </div>
 
+      <!-- Movie Metadata + Cast -->
       <div class="movie-details">
         <div class="movie-details-meta" id="movie-meta"></div>
-        <p id="movie-overview"></p>
+        <div class="genre-chips" id="movie-genres"></div>
+        <p class="movie-tagline" id="movie-tagline"></p>
+        <p class="movie-overview-text" id="movie-overview"></p>
+
+        <div id="cast-wrap" class="sub-block" style="display:none;">
+          <h3 class="sub-heading">Top Cast</h3>
+          <div id="cast-strip" class="cast-strip"></div>
+        </div>
       </div>
 
-      <div id="similar-wrap" style="display:none;">
-        <h3 class="section-title">More Like This</h3>
+      <div id="similar-wrap" class="sub-block" style="display:none;">
+        <div class="section-header">
+          <h3 class="section-title">More Like This</h3>
+        </div>
         <div id="similar-strip" class="strip"></div>
       </div>
     </section>
 
-    <!-- Continue Watching -->
-    <section id="continue-section" aria-label="Continue watching" style="display:none;">
-      <h2 class="section-title">Continue Watching</h2>
+    <!-- Continue Watching Strip -->
+    <section id="continue-section" class="section-block" style="display:none;">
+      <div class="section-header">
+        <h2 class="section-title">Continue Watching</h2>
+        <button id="clear-history-btn" class="text-btn">Clear History</button>
+      </div>
       <div id="continue-strip" class="strip"></div>
     </section>
 
-    <!-- Movie Catalog -->
-    <section aria-label="Movie catalog">
-      <h2 class="section-title" id="grid-heading">Latest Releases</h2>
-      <div id="movie-grid" class="grid"></div>
+    <!-- Category Pills -->
+    <nav class="tabs-bar" id="tabs-bar" aria-label="Movie Categories">
+      <button class="tab active" data-endpoint="/movie/now_playing" data-label="Latest Releases">Latest</button>
+      <button class="tab" data-endpoint="/trending/movie/week" data-label="Trending This Week">🔥 Trending</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_original_language=hi" data-label="Hindi Movies">Hindi</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_original_language=ta|te|ml|kn" data-label="South Indian Movies">South</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_original_language=en" data-label="Hollywood Movies">Hollywood</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=28" data-label="Action Movies">Action</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=53" data-label="Thriller Movies">Thriller</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=27" data-label="Horror Movies">Horror</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=35" data-label="Comedy Movies">Comedy</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=878" data-label="Sci-Fi Movies">Sci-Fi</button>
+      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=16" data-label="Animation">Animation</button>
+      <button class="tab" data-endpoint="/movie/top_rated" data-label="Top Rated All-Time">Top Rated</button>
+      <button class="tab" data-mode="watchlist" data-label="My Saved List">★ My List</button>
+    </nav>
 
-      <div class="load-more-wrap">
-        <button type="button" id="load-more">Load More</button>
+    <!-- Catalog Header + Filters -->
+    <div class="catalog-header">
+      <h2 class="section-title" id="grid-heading">Latest Releases</h2>
+      <div class="filters" id="filters-wrap">
+        <select id="sort-select" aria-label="Sort movies">
+          <option value="popularity.desc">Most Popular</option>
+          <option value="vote_average.desc">Highest Rated</option>
+          <option value="primary_release_date.desc">Newest First</option>
+        </select>
+        <select id="year-select" aria-label="Filter by year">
+          <option value="">All Years</option>
+        </select>
       </div>
-    </section>
+    </div>
+
+    <!-- Main Responsive Grid -->
+    <div id="movie-grid" class="grid"></div>
+
+    <div class="load-more-wrap">
+      <button id="load-more" class="btn-glass">Load More Movies</button>
+    </div>
   </main>
 
+  <!-- Official YouTube Trailer Modal -->
+  <div id="trailer-modal" class="modal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>Official Trailer</h3>
+        <button id="trailer-close" class="icon-btn" aria-label="Close trailer">&times;</button>
+      </div>
+      <div class="video-wrapper">
+        <iframe id="trailer-frame" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification & Scroll To Top -->
+  <div id="toast" class="toast"></div>
+  <button id="back-to-top" class="back-to-top" aria-label="Back to top">↑</button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="mobile-nav-btn active" data-action="home">
+      <span>🏠</span><small>Home</small>
+    </button>
+    <button class="mobile-nav-btn" data-action="trending">
+      <span>🔥</span><small>Trending</small>
+    </button>
+    <button class="mobile-nav-btn" data-action="search">
+      <span>🔍</span><small>Search</small>
+    </button>
+    <button class="mobile-nav-btn" data-action="watchlist">
+      <span>★</span><small>My List</small>
+    </button>
+  </nav>
+
   <footer>
-    This product uses the TMDB API but is not endorsed or certified by TMDB.
+    <p><strong>Flixivo</strong> — Fast Movie Discovery & Streaming</p>
+    <p class="tmdb-credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
   </footer>
 
-  <script src="/js/app.js" defer></script>
+  <script src="/js/app.js"></script>
 </body>
 </html>
