@@ -4,17 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flixivo — Watch Latest Movies Online</title>
+  <meta name="application-name" content="Flixivo" />
   <meta name="description" content="Flixivo — Stream the latest trending, Hindi, South Indian, and Hollywood movies online with instant multi-server playback." />
+  <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://flixivo.vercel.app/" />
   <meta property="og:site_name" content="Flixivo" />
   <meta property="og:title" content="Flixivo — Watch Latest Movies Online" />
-  <meta property="og:description" content="Stream trending, Hindi, and Hollywood movies in HD on Flixivo." />
+  <meta property="og:description" content="Stream trending, Hindi, South Indian, and Hollywood movies in HD on Flixivo." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://flixivo.vercel.app/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/style.css" />
+
+  <!-- Google Site Name Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Flixivo",
+    "alternateName": ["Flixivo Movies", "Flixivo Online"],
+    "url": "https://flixivo.vercel.app/"
+  }
+  </script>
+
   <!-- Vercel Web Analytics -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -60,9 +74,9 @@
     <div class="hero-overlay"></div>
     <div class="hero-content container">
       <span id="hero-badge" class="hero-badge">Featured Trending</span>
-      <h1 id="hero-title" class="hero-title">Loading Featured...</h1>
+      <h1 id="hero-title" class="hero-title">Flixivo — Watch Latest Movies Online</h1>
       <div id="hero-meta" class="hero-meta"></div>
-      <p id="hero-overview" class="hero-overview"></p>
+      <p id="hero-overview" class="hero-overview">Discover and stream trending Hindi, South Indian, and Hollywood movies in HD on Flixivo.</p>
       <div class="hero-actions">
         <button id="hero-play" class="btn-primary">▶ Watch Now</button>
         <button id="hero-trailer" class="btn-glass">🎬 Trailer</button>
@@ -223,7 +237,8 @@
   </nav>
 
   <footer>
-    <p><strong>Flixivo</strong> — Fast Movie Discovery & Streaming</p>
+    <p><strong>Flixivo</strong> — Free Movie Discovery &amp; HD Streaming</p>
+    <p class="tmdb-credit">Watch the latest trending Hindi, South Indian, and Hollywood movies online on Flixivo with fast playback, trailers, cast info, and personal watchlists.</p>
     <p class="tmdb-credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
   </footer>
 
