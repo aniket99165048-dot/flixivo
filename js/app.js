@@ -5,7 +5,7 @@
   // CONFIG — Edit your settings & add servers here
   // =====================================================
   const SITE_NAME = "Flixivo";
-  const TELEGRAM_URL = "https://t.me/YOUR_CHANNEL";
+  const TELEGRAM_URL = "https://t.me/flixivo_vercel";
   const ENABLE_PREPLAY_AD = false;   // Change to true after pasting your 300x250 ad code
   const ENABLE_ANTI_DEVTOOLS = true; // Set to false temporarily if you need to debug
   const IMG_BASE = "https://image.tmdb.org/t/p/w500";
