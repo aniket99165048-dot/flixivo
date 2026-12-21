@@ -1,9 +1,6 @@
 (() => {
   "use strict";
 
-  // =====================================================
-  // PASTE YOUR SUPABASE CREDENTIALS HERE
-  // =====================================================
   const SUPABASE_URL = "https://uwfztwxwtcvnpofpfiwt.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_6jlebZfT9Z7EHzkzdWk9qw_nk-ywxNo";
   const IMG_THUMB = "https://image.tmdb.org/t/p/w185";
@@ -80,7 +77,7 @@
   // =====================================================
   async function signInWithGoogle() {
     if (!sb) {
-      toast("Add your Supabase URL & anon key in js/community.js first");
+      toast("Supabase failed to initialize. Check CDN or adblocker.");
       return;
     }
     const { error } = await sb.auth.signInWithOAuth({
@@ -251,7 +248,7 @@
 
   if (likeBtn) {
     likeBtn.addEventListener("click", async () => {
-      if (!sb) return toast("Connect Supabase in js/community.js to enable Likes");
+      if (!sb) return toast("Supabase unavailable.");
       if (!currentUser) return signInWithGoogle();
       if (!currentMediaKey) return;
 
@@ -575,7 +572,7 @@
 
   if (reqSubmitBtn) {
     reqSubmitBtn.addEventListener("click", async () => {
-      if (!sb) return toast("Connect Supabase in js/community.js first");
+      if (!sb) return toast("Supabase unavailable.");
       if (!currentUser) return signInWithGoogle();
 
       const typedTitle = reqSearchInput ? reqSearchInput.value.trim() : "";
