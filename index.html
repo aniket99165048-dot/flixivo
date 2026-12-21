@@ -3,22 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flixivo — Watch Latest Movies Online</title>
+  <title>Flixivo — Watch Latest Movies &amp; TV Series Online</title>
 
-  <!-- Crisp Browser Tab Logo -->
+  <!-- Crisp Browser Tab Logo & PWA -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M16 9h34v13H30v8h16v12H30v13H16V9z' fill='%23E50914'/%3E%3Cpolygon points='25,18 44,29 25,40' fill='%23111111' stroke='%23E50914' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png?v=2" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#08090e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
   <meta name="application-name" content="Flixivo" />
-  <meta name="description" content="Flixivo — Stream the latest trending, Hindi, South Indian, and Hollywood movies online with instant multi-server playback." />
+  <meta name="description" content="Flixivo — Stream the latest trending movies, TV series, Hindi, South Indian, Hollywood, and Anime online with instant multi-server playback." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://flixivo.vercel.app/" />
   <meta property="og:site_name" content="Flixivo" />
-  <meta property="og:title" content="Flixivo — Watch Latest Movies Online" />
-  <meta property="og:description" content="Stream trending, Hindi, South Indian, and Hollywood movies in HD on Flixivo." />
+  <meta property="og:title" content="Flixivo — Watch Latest Movies &amp; TV Series Online" />
+  <meta property="og:description" content="Stream trending movies, web series, Hindi, South Indian, Hollywood, and Anime in HD on Flixivo." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://flixivo.vercel.app/" />
   <meta property="og:image" content="https://flixivo.vercel.app/favicon.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -45,6 +50,190 @@
     .ui-icon {
       flex-shrink: 0;
       vertical-align: -0.15em;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .install-btn {
+      display: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font: 600 13px/1 inherit;
+      cursor: pointer;
+    }
+    .install-btn:hover {
+      background: rgba(229, 9, 20, 0.85);
+      border-color: #e50914;
+    }
+    .player-tip-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .report-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cfd6ea;
+      font: 600 12px/1 inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .report-btn:hover {
+      background: rgba(229, 9, 20, 0.18);
+      border-color: rgba(229, 9, 20, 0.6);
+      color: #fff;
+    }
+    /* TV Visual Episode Selector */
+    .tv-controls {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tv-controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tv-controls-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tv-controls button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .episode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .ep-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .ep-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .ep-card.active {
+      border-color: #e50914;
+      background: rgba(229, 9, 20, 0.14);
+      box-shadow: 0 0 0 1px rgba(229, 9, 20, 0.45);
+    }
+    .ep-thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #141724;
+      overflow: hidden;
+    }
+    .ep-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ep-badge {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(8, 9, 14, 0.85);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .ep-runtime {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(8, 9, 14, 0.78);
+      color: #cfd6ea;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .ep-body {
+      padding: 9px 10px;
+    }
+    .ep-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .ep-overview {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #98a0b8;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* Netflix-Style Home Rows */
+    .home-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      margin-top: 8px;
+    }
+    .home-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .home-row-more {
+      background: none;
+      border: none;
+      color: #e50914;
+      font: 700 13px/1 inherit;
+      cursor: pointer;
+    }
+    .home-row-more:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 600px) {
+      .episode-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        max-height: 300px;
+      }
+      .ep-overview {
+        display: none;
+      }
     }
   </style>
 
@@ -83,7 +272,7 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="search-input" placeholder="Search movies or TMDB ID..." />
+          <input type="text" id="search-input" placeholder="Search movies, TV series, or TMDB ID..." />
           <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
             <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -94,12 +283,17 @@
         <div id="search-dropdown" class="search-dropdown"></div>
       </div>
 
-      <a id="telegram-link" class="tg-btn" href="https://t.me/flixivo_vercel" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-          <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
-        </svg>
-        <span>Telegram</span>
-      </a>
+      <div class="nav-actions">
+        <button type="button" id="install-btn" class="install-btn" title="Install Flixivo App">Install App</button>
+        <button type="button" id="open-requests-btn" class="btn-glass">Requests</button>
+        <button type="button" id="auth-btn" class="auth-btn">Sign In</button>
+        <a id="telegram-link" class="tg-btn" href="https://t.me/flixivo_vercel" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+          </svg>
+          <span>Telegram</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -109,9 +303,9 @@
     <div class="hero-overlay"></div>
     <div class="hero-content container">
       <span id="hero-badge" class="hero-badge">Featured Trending</span>
-      <h1 id="hero-title" class="hero-title">Flixivo — Watch Latest Movies Online</h1>
+      <h1 id="hero-title" class="hero-title">Flixivo — Watch Latest Movies &amp; TV Series Online</h1>
       <div id="hero-meta" class="hero-meta"></div>
-      <p id="hero-overview" class="hero-overview">Discover and stream trending Hindi, South Indian, and Hollywood movies in HD on Flixivo.</p>
+      <p id="hero-overview" class="hero-overview">Discover and stream trending movies, web series, Hindi, South Indian, Hollywood, and Anime in HD on Flixivo.</p>
       <div class="hero-actions">
         <button id="hero-play" class="btn-primary">
           <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -167,58 +361,18 @@
           <h2 id="now-playing-title">Movie Title</h2>
         </div>
         <div class="player-actions">
-          <button id="lights-btn" class="btn-glass">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
-              <path d="M9 18h6"></path>
-              <path d="M10 22h4"></path>
-            </svg>
-            Lights Off
-          </button>
-          <button id="trailer-btn" class="btn-glass" style="display:none;">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect width="18" height="18" x="3" y="3" rx="2"></rect>
-              <path d="M7 3v18"></path>
-              <path d="M3 7.5h4"></path>
-              <path d="M3 12h18"></path>
-              <path d="M3 16.5h4"></path>
-              <path d="M17 3v18"></path>
-              <path d="M17 7.5h4"></path>
-              <path d="M17 16.5h4"></path>
-            </svg>
-            Trailer
-          </button>
-          <button id="watchlist-btn" class="btn-glass">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            My List
-          </button>
-          <button id="share-btn" class="btn-glass">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
-            Share
-          </button>
-          <button id="close-player" class="btn-danger">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-            Close
-          </button>
+          <button id="lights-btn" class="btn-glass">Lights Off</button>
+          <button id="trailer-btn" class="btn-glass" style="display:none;">Trailer</button>
+          <button id="watchlist-btn" class="btn-glass">+ My List</button>
+          <button id="share-btn" class="btn-glass">Share</button>
+          <button id="close-player" class="btn-danger">Close</button>
         </div>
       </div>
 
       <div class="video-wrapper">
-        <iframe id="stream-frame" allowfullscreen allow="autoplay; fullscreen"></iframe>
+        <iframe id="stream-frame" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
 
-        <!-- Pre-Play Ad Overlay (Toggle via ENABLE_PREPLAY_AD in app.js) -->
+        <!-- Pre-Play Ad Overlay -->
         <div id="preplay-ad" class="preplay-ad">
           <div class="preplay-ad-box">
             <!-- PASTE YOUR 300x250 AD CODE HERE -->
@@ -230,16 +384,38 @@
 
       <div class="player-bar">
         <div class="server-bar" id="server-bar"></div>
-        <span class="player-tip">If video doesn't load, try switching servers.</span>
+        <div class="player-tip-wrap">
+          <span class="player-tip">If video doesn't load, switch servers.</span>
+          <button type="button" id="report-btn" class="report-btn">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+              <line x1="4" y1="22" x2="4" y2="15"></line>
+            </svg>
+            Report / Request
+          </button>
+        </div>
       </div>
 
-      <!-- Banner Ad Slot Below Player (Change .ad-slot display to flex in style.css when ready) -->
+      <!-- TV Series Visual Episode Picker -->
+      <div id="tv-controls" class="tv-controls">
+        <div class="tv-controls-top">
+          <div class="filters" style="display:flex; align-items:center; gap:10px;">
+            <select id="season-select" aria-label="Select season"></select>
+          </div>
+          <div class="tv-controls-nav">
+            <button type="button" id="prev-ep-btn" class="btn-glass">← Prev Ep</button>
+            <button type="button" id="next-ep-btn" class="btn-glass">Next Ep →</button>
+          </div>
+        </div>
+        <div id="episode-grid" class="episode-grid"></div>
+      </div>
+
+      <!-- Banner Ad Slot Below Player -->
       <div class="ad-slot" id="ad-below-player">
-        <!-- PASTE YOUR 728x90 / 320x50 BANNER AD SCRIPT HERE -->
         <span>Your Banner Ad Slot</span>
       </div>
 
-      <!-- Movie Metadata + Cast -->
+      <!-- Movie / Series Metadata + Cast -->
       <div class="movie-details">
         <div class="movie-details-meta" id="movie-meta"></div>
         <div class="genre-chips" id="movie-genres"></div>
@@ -249,6 +425,25 @@
         <div id="cast-wrap" class="sub-block" style="display:none;">
           <h3 class="sub-heading">Top Cast</h3>
           <div id="cast-strip" class="cast-strip"></div>
+        </div>
+
+        <!-- Likes & Comments -->
+        <div class="community-bar">
+          <button type="button" id="like-btn" class="btn-glass like-btn">
+            ♥ Like <span id="like-count">0</span>
+          </button>
+          <span class="comment-count-label">Comments (<span id="comment-count">0</span>)</span>
+        </div>
+
+        <div id="comments-section" class="comments-section">
+          <button type="button" id="comment-login-prompt" class="btn-glass" style="width:100%; justify-content:center;">
+            Sign in with Google to post a comment &amp; sync your list
+          </button>
+          <form id="comment-form" class="comment-form" style="display:none;">
+            <input type="text" id="comment-input" maxlength="500" placeholder="Write a comment or review..." required />
+            <button type="submit" class="btn-primary">Post</button>
+          </form>
+          <div id="comment-list" class="comment-list"></div>
         </div>
       </div>
 
@@ -270,53 +465,51 @@
     </section>
 
     <!-- Category Pills -->
-    <nav class="tabs-bar" id="tabs-bar" aria-label="Movie Categories">
-      <button class="tab active" data-endpoint="/movie/now_playing" data-label="Latest Releases">Latest</button>
-      <button class="tab" data-endpoint="/trending/movie/week" data-label="Trending This Week">
-        <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
-        </svg>
-        Trending
-      </button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_original_language=hi" data-label="Hindi Movies">Hindi</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_original_language=ta|te|ml|kn" data-label="South Indian Movies">South</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_original_language=en" data-label="Hollywood Movies">Hollywood</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=28" data-label="Action Movies">Action</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=53" data-label="Thriller Movies">Thriller</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=27" data-label="Horror Movies">Horror</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=35" data-label="Comedy Movies">Comedy</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=878" data-label="Sci-Fi Movies">Sci-Fi</button>
-      <button class="tab" data-endpoint="/discover/movie" data-params="with_genres=16" data-label="Animation">Animation</button>
-      <button class="tab" data-endpoint="/movie/top_rated" data-label="Top Rated All-Time">Top Rated</button>
-      <button class="tab" data-mode="watchlist" data-label="My Saved List">
-        <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-        </svg>
-        My List
-      </button>
+    <nav class="tabs-bar" id="tabs-bar" aria-label="Movie and TV Categories">
+      <button class="tab active" data-mode="home" data-label="Home">Home</button>
+      <button class="tab" data-endpoint="/movie/now_playing" data-type="movie" data-label="Latest Releases">Latest</button>
+      <button class="tab" data-endpoint="/trending/movie/week" data-type="movie" data-label="Trending This Week">Trending</button>
+      <button class="tab" data-endpoint="/trending/tv/week" data-type="tv" data-label="Trending TV Series">TV Series</button>
+      <button class="tab" data-endpoint="/discover/tv" data-type="tv" data-params="with_original_language=hi" data-label="Hindi Web Series">Hindi Series</button>
+      <button class="tab" data-endpoint="/discover/tv" data-type="tv" data-params="with_genres=16&with_original_language=ja" data-label="Anime Series">Anime</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_original_language=hi" data-label="Hindi Movies">Hindi</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_original_language=ta|te|ml|kn" data-label="South Indian Movies">South</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_original_language=en" data-label="Hollywood Movies">Hollywood</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=28" data-label="Action Movies">Action</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=53" data-label="Thriller Movies">Thriller</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=27" data-label="Horror Movies">Horror</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=35" data-label="Comedy Movies">Comedy</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=878" data-label="Sci-Fi Movies">Sci-Fi</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=16" data-label="Animation">Animation</button>
+      <button class="tab" data-endpoint="/movie/top_rated" data-type="movie" data-label="Top Rated All-Time">Top Rated</button>
+      <button class="tab" data-mode="watchlist" data-label="My Saved List">My List</button>
     </nav>
 
-    <!-- Catalog Header + Filters -->
-    <div class="catalog-header">
-      <h2 class="section-title" id="grid-heading">Latest Releases</h2>
-      <div class="filters" id="filters-wrap">
-        <select id="sort-select" aria-label="Sort movies">
-          <option value="popularity.desc">Most Popular</option>
-          <option value="vote_average.desc">Highest Rated</option>
-          <option value="primary_release_date.desc">Newest First</option>
-        </select>
-        <select id="year-select" aria-label="Filter by year">
-          <option value="">All Years</option>
-        </select>
+    <!-- Netflix-Style Homepage Rows -->
+    <section id="home-rows" class="home-rows"></section>
+
+    <!-- Full Filterable Catalog Grid (for Category Tabs, Search & My List) -->
+    <section id="catalog-section" style="display:none;">
+      <div class="catalog-header">
+        <h2 class="section-title" id="grid-heading">Latest Releases</h2>
+        <div class="filters" id="filters-wrap">
+          <select id="sort-select" aria-label="Sort titles">
+            <option value="popularity.desc">Most Popular</option>
+            <option value="vote_average.desc">Highest Rated</option>
+            <option value="primary_release_date.desc">Newest First</option>
+          </select>
+          <select id="year-select" aria-label="Filter by year">
+            <option value="">All Years</option>
+          </select>
+        </div>
       </div>
-    </div>
 
-    <!-- Main Responsive Grid -->
-    <div id="movie-grid" class="grid"></div>
+      <div id="movie-grid" class="grid"></div>
 
-    <div class="load-more-wrap">
-      <button id="load-more" class="btn-glass">Load More Movies</button>
-    </div>
+      <div class="load-more-wrap">
+        <button id="load-more" class="btn-glass">Load More</button>
+      </div>
+    </section>
   </main>
 
   <!-- Official YouTube Trailer Modal -->
@@ -334,6 +527,31 @@
       <div class="video-wrapper">
         <iframe id="trailer-frame" allowfullscreen allow="autoplay; encrypted-media"></iframe>
       </div>
+    </div>
+  </div>
+
+  <!-- Built-In Request & Report Board Modal -->
+  <div id="request-modal" class="modal">
+    <div class="modal-card request-modal-card">
+      <div class="modal-top">
+        <h3>Request Title / Report Broken Link</h3>
+        <button type="button" id="request-close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="req-form">
+        <div class="req-row">
+          <select id="req-type" aria-label="Request type">
+            <option value="request">Request Movie / Series</option>
+            <option value="report">Report Broken Server</option>
+          </select>
+          <input type="text" id="req-search-input" placeholder="Search TMDB movie or TV series..." autocomplete="off" />
+        </div>
+        <div id="req-search-results" class="req-search-results"></div>
+        <div id="req-selected-box" class="req-selected-box" style="display:none;"></div>
+        <input type="text" id="req-note" maxlength="300" placeholder="Optional note (e.g., Hindi dubbed, Server 2 not working)..." />
+        <button type="button" id="req-submit-btn" class="btn-primary">Submit to Board</button>
+      </div>
+      <h4 class="sub-heading" style="margin-top:18px;">Recent Community Requests</h4>
+      <div id="req-board-list" class="req-board-list"></div>
     </div>
   </div>
 
@@ -385,11 +603,13 @@
   </nav>
 
   <footer>
-    <p><strong>Flixivo</strong> — Free Movie Discovery &amp; HD Streaming</p>
-    <p class="tmdb-credit">Watch the latest trending Hindi, South Indian, and Hollywood movies online on Flixivo with fast playback, trailers, cast info, and personal watchlists.</p>
+    <p><strong>Flixivo</strong> — Free Movie &amp; TV Series Discovery &amp; HD Streaming</p>
+    <p class="tmdb-credit">Watch the latest trending movies, web series, Hindi, South Indian, Hollywood, and Anime online on Flixivo with fast playback, trailers, cast info, and personal watchlists.</p>
     <p class="tmdb-credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/community.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>
