@@ -1,0 +1,24 @@
+{
+  "name": "Flixivo — Movies & TV Series",
+  "short_name": "Flixivo",
+  "description": "Stream trending movies, web series, Hindi, South Indian, Hollywood, and Anime in HD.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08090e",
+  "theme_color": "#E50914",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
