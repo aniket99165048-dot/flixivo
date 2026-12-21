@@ -1,12 +1,7 @@
 {
-  "outputDirectory": "dist",
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
-      ]
-    }
+  "rewrites": [
+    { "source": "/movie/:id", "destination": "/api/watch?type=movie&id=:id" },
+    { "source": "/tv/:id/:s/:e", "destination": "/api/watch?type=tv&id=:id&s=:s&e=:e" },
+    { "source": "/tv/:id", "destination": "/api/watch?type=tv&id=:id&s=1&e=1" }
   ]
 }
