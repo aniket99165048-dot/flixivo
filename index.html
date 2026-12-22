@@ -805,6 +805,47 @@
         display: none;
       }
     }
+
+
+    /* FLIXIVO expanded desktop navigation */
+    .fx-nav-inner { gap: 18px; }
+    .fx-brand { flex-shrink: 0; cursor: pointer; white-space: nowrap; }
+    .fx-logo-text { letter-spacing: .06em; }
+    .fx-nav-links {
+      display: flex; align-items: center; justify-content: center;
+      gap: clamp(10px, 1.35vw, 20px); flex: 1; min-width: 0;
+    }
+    .fx-nav-link {
+      color: #cfd6ea; text-decoration: none; white-space: nowrap;
+      font-size: 13px; font-weight: 650; transition: color .18s ease;
+    }
+    .fx-nav-link:hover, .fx-nav-link.active { color: #fff; }
+    .fx-link-live { display: inline-flex; align-items: center; gap: 7px; }
+    .fx-live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #ff2936;
+      box-shadow: 0 0 8px rgba(255,41,54,.85); animation: fxLivePulse 1.5s infinite;
+    }
+    @keyframes fxLivePulse { 50% { opacity: .45; transform: scale(1.25); } }
+    .fx-nav-right { gap: 8px; }
+    .fx-search-wrap { min-width: 180px; }
+    .fx-search-box { min-width: 0; }
+    .fx-tg-btn { display: inline-flex; align-items: center; justify-content: center; }
+    @media (max-width: 1100px) {
+      .fx-nav-links { gap: 10px; }
+      .fx-nav-link { font-size: 12px; }
+      .fx-search-wrap { min-width: 150px; max-width: 190px; }
+    }
+    @media (max-width: 900px) {
+      .fx-nav-inner { flex-wrap: wrap; gap: 10px; }
+      .fx-nav-links { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; padding: 5px 0 8px; }
+      .fx-nav-right { margin-left: auto; }
+    }
+    @media (max-width: 600px) {
+      .fx-nav-links { gap: 16px; }
+      .fx-nav-right { width: 100%; }
+      .fx-search-wrap { flex: 1; max-width: none; }
+      .fx-action-btn { display: none; }
+    }
   </style>
 
   <!-- Google Site Name Structured Data -->
@@ -830,42 +871,49 @@
   <div id="cinema-backdrop" class="cinema-backdrop"></div>
 
   <!-- Top Navbar -->
-  <header class="navbar">
-    <div class="nav-inner">
-      <div class="logo" id="logo-btn">
-        <span class="logo-dot"></span>FLIXIVO
+  <header class="navbar fx-navbar" id="fx-navbar">
+    <div class="nav-inner fx-nav-inner">
+      <div class="logo fx-brand" id="logo-btn" title="Flixivo Home">
+        <span class="logo-dot fx-logo-dot"></span>
+        <span class="fx-logo-text">FLIXIVO</span>
       </div>
 
-      <div class="search-wrap">
-        <form id="search-form" class="search-box" autocomplete="off">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" id="search-input" placeholder="Search movies, TV series, or TMDB ID..." />
-          <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
+      <nav class="fx-nav-links" id="fx-nav-links" aria-label="Primary Navigation">
+        <a href="#hero-section" class="fx-nav-link active" data-fx-target="home">Home</a>
+        <a href="#sports-section" class="fx-nav-link fx-link-live" data-fx-target="sports">
+          <span class="fx-live-dot"></span> Live Sports
+        </a>
+        <a href="#tabs-bar" class="fx-nav-link" data-fx-target="movies">Movies</a>
+        <a href="#tabs-bar" class="fx-nav-link" data-fx-target="tv">TV Series</a>
+        <a href="#tabs-bar" class="fx-nav-link" data-fx-target="anime">Anime</a>
+        <a href="#tabs-bar" class="fx-nav-link" data-fx-target="watchlist">My List</a>
+      </nav>
+
+      <div class="nav-actions fx-nav-right">
+        <div class="search-wrap fx-search-wrap" id="fx-search-wrap">
+          <form id="search-form" class="search-box fx-search-box" autocomplete="off">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-          </button>
-        </form>
-        <div id="search-dropdown" class="search-dropdown"></div>
-      </div>
+            <input type="text" id="search-input" placeholder="Search movies, series, ID..." />
+            <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </form>
+          <div id="search-dropdown" class="search-dropdown"></div>
+        </div>
 
-      <div class="nav-actions">
-        <button type="button" id="nav-sports-btn" class="sp-nav-btn" title="Watch Live Sports">
-          <span class="sp-dot"></span>
-          <span class="sp-nav-label">Live Sports</span>
-        </button>
-        <button type="button" id="install-btn" class="install-btn" title="Install Flixivo App">Install App</button>
-        <button type="button" id="open-requests-btn" class="btn-glass">Requests</button>
-        <button type="button" id="auth-btn" class="auth-btn">Sign In</button>
-        <a id="telegram-link" class="tg-btn" href="https://t.me/flixivo_vercel" target="_blank" rel="noopener">
+        <button type="button" id="install-btn" class="install-btn" title="Install Flixivo App">Install</button>
+        <button type="button" id="open-requests-btn" class="btn-glass fx-action-btn" title="Request or Report">Requests</button>
+        <button type="button" id="auth-btn" class="auth-btn fx-auth-btn">Sign In</button>
+        <a id="telegram-link" class="tg-btn fx-tg-btn" href="https://t.me/flixivo_vercel" target="_blank" rel="noopener" title="Join Telegram" aria-label="Join Telegram">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
             <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
           </svg>
-          <span>Telegram</span>
         </a>
       </div>
     </div>
@@ -1270,5 +1318,29 @@
   <script src="/js/app.js"></script>
   <script src="/js/sports.js"></script>
   <script src="/js/sports.js?v=2"></script>
-</body>
+
+
+  <script>
+    // Flixivo primary navigation: connect the added links to existing page sections/tabs.
+    document.addEventListener("DOMContentLoaded", function () {
+      const links = document.querySelectorAll(".fx-nav-link");
+      links.forEach(function (link) {
+        link.addEventListener("click", function () {
+          links.forEach(item => item.classList.remove("active"));
+          link.classList.add("active");
+          const target = link.dataset.fxTarget;
+          if (target === "movies") {
+            document.querySelector('.tabs-bar [data-label="Latest Releases"]')?.click();
+          } else if (target === "tv") {
+            document.querySelector('.tabs-bar [data-label="Trending TV Series"]')?.click();
+          } else if (target === "anime") {
+            document.querySelector('.tabs-bar [data-label="Anime Series"]')?.click();
+          } else if (target === "watchlist") {
+            document.querySelector('.tabs-bar [data-mode="watchlist"]')?.click();
+          }
+        });
+      });
+    });
+  </script>
+\n</body>
 </html>
