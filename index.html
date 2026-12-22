@@ -1321,26 +1321,55 @@
 
 
   <script>
-    // Flixivo primary navigation: connect the added links to existing page sections/tabs.
-    document.addEventListener("DOMContentLoaded", function () {
-      const links = document.querySelectorAll(".fx-nav-link");
-      links.forEach(function (link) {
-        link.addEventListener("click", function () {
-          links.forEach(item => item.classList.remove("active"));
-          link.classList.add("active");
-          const target = link.dataset.fxTarget;
-          if (target === "movies") {
-            document.querySelector('.tabs-bar [data-label="Latest Releases"]')?.click();
-          } else if (target === "tv") {
-            document.querySelector('.tabs-bar [data-label="Trending TV Series"]')?.click();
-          } else if (target === "anime") {
-            document.querySelector('.tabs-bar [data-label="Anime Series"]')?.click();
-          } else if (target === "watchlist") {
-            document.querySelector('.tabs-bar [data-mode="watchlist"]')?.click();
-          }
-        });
+  (() => {
+    const nav = document.getElementById("fx-navbar");
+    const links = document.querySelectorAll(".fx-nav-link");
+    if (!nav) return;
+
+    // Glass background when scrolling
+    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 36);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    const setActive = (key) => {
+      links.forEach(a => a.classList.toggle("active", a.dataset.fxTarget === key));
+    };
+
+    // Single-page navigation + hook into existing Flixivo category tabs
+    const tabSelectors = {
+      home: '#tabs-bar .tab[data-mode="home"]',
+      movies: '#tabs-bar .tab[data-endpoint="/movie/now_playing"]',
+      tv: '#tabs-bar .tab[data-endpoint="/trending/tv/week"]',
+      anime: '#tabs-bar .tab[data-params*="with_genres=16&with_original_language=ja"]',
+      watchlist: '#tabs-bar .tab[data-mode="watchlist"]'
+    };
+
+    links.forEach(link => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        const target = link.dataset.fxTarget;
+        setActive(target);
+
+        if (target === "sports") {
+          const el = document.getElementById("sports-section");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+
+        if (target === "home") {
+          const homeTab = document.querySelector(tabSelectors.home);
+          if (homeTab) homeTab.click();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+
+        const tabBtn = document.querySelector(tabSelectors[target]);
+        if (tabBtn) tabBtn.click();
+        const bar = document.getElementById("tabs-bar");
+        if (bar) bar.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
+  })();
   </script>
 \n</body>
 </html>
