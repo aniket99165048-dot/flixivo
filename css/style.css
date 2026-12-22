@@ -1735,3 +1735,185 @@ footer strong {
     bottom: 76px;
   }
 }
+
+/* ======================================================
+   FLIXIVO PREMIUM GLASS NAVBAR (Single-Page Navigation)
+====================================================== */
+.fx-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 12px 24px;
+  background: linear-gradient(180deg, rgba(8, 9, 14, 0.92) 0%, rgba(8, 9, 14, 0.55) 70%, transparent 100%);
+  transition: background 0.25s ease, padding 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  border-bottom: 1px solid transparent;
+}
+.fx-navbar.scrolled {
+  padding: 9px 24px;
+  background: rgba(10, 12, 18, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.fx-nav-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.fx-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+  user-select: none;
+}
+.fx-logo-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e50914;
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.85);
+}
+.fx-logo-text {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+.fx-nav-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+.fx-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: #c5cde0;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+.fx-nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.fx-nav-link.active {
+  color: #fff;
+  background: #e50914;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+}
+.fx-link-live { color: #ff999e; }
+.fx-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff2a36;
+  box-shadow: 0 0 8px rgba(255, 42, 54, 0.9);
+  animation: fxPulse 1.4s infinite;
+}
+.fx-nav-link.active .fx-live-dot {
+  background: #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+}
+@keyframes fxPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.25); }
+}
+.fx-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.fx-search-wrap {
+  position: relative;
+  width: 220px;
+  transition: width 0.22s ease;
+}
+.fx-search-wrap:focus-within { width: 280px; }
+.fx-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.fx-search-box:focus-within {
+  border-color: rgba(229, 9, 20, 0.7);
+  background: rgba(14, 16, 24, 0.95);
+}
+.fx-search-box input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 13px;
+}
+.fx-action-btn,
+.fx-auth-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef2ff;
+  font: 600 12.5px/1 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+.fx-action-btn:hover,
+.fx-auth-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+.fx-tg-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2aabee, #229ed9);
+  color: #fff;
+  flex-shrink: 0;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.fx-tg-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(42, 171, 238, 0.45);
+}
+section[id], nav[id] { scroll-margin-top: 78px; }
+@media (max-width: 1120px) {
+  .fx-nav-links { display: none; }
+}
+@media (max-width: 720px) {
+  .fx-navbar { padding: 10px 14px; }
+  .fx-logo-text { font-size: 17px; }
+  .fx-search-wrap { width: 150px; }
+  .fx-search-wrap:focus-within { width: 190px; }
+  .fx-action-btn { display: none; }
+}
