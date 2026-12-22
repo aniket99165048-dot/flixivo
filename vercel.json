@@ -1,4 +1,5 @@
 {
+  "cleanUrls": true,
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/movie/:id", "destination": "/api/watch?type=movie&id=:id" },
