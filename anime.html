@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anime — Flixivo</title>
+
+  <!-- Crisp Browser Tab Logo & PWA -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M16 9h34v13H30v8h16v12H30v13H16V9z' fill='%23E50914'/%3E%3Cpolygon points='25,18 44,29 25,40' fill='%23111111' stroke='%23E50914' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.png?v=2" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#08090e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <meta name="application-name" content="Flixivo" />
+  <meta name="description" content="Flixivo — Stream the latest trending movies, TV series, live sports, Hindi, South Indian, Hollywood, and Anime online with instant multi-server playback." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://flixivo.vercel.app/anime" />
+  <meta property="og:site_name" content="Flixivo" />
+  <meta property="og:title" content="Anime — Flixivo" />
+  <meta property="og:description" content="Stream trending movies, web series, live sports, Hindi, South Indian, Hollywood, and Anime in HD on Flixivo." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://flixivo.vercel.app/anime" />
+  <meta property="og:image" content="https://flixivo.vercel.app/favicon.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+
+  <style>
+    .tab,
+    .btn-primary,
+    .btn-glass,
+    .btn-danger,
+    .icon-btn,
+    .back-to-top {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .mobile-nav-btn span,
+    .search-clear {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ui-icon {
+      flex-shrink: 0;
+      vertical-align: -0.15em;
+    }
+    .install-btn {
+      display: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font: 600 13px/1 inherit;
+      cursor: pointer;
+    }
+    .install-btn:hover {
+      background: rgba(229, 9, 20, 0.85);
+      border-color: #e50914;
+    }
+    .player-tip-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .report-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cfd6ea;
+      font: 600 12px/1 inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .report-btn:hover {
+      background: rgba(229, 9, 20, 0.18);
+      border-color: rgba(229, 9, 20, 0.6);
+      color: #fff;
+    }
+    /* TV Visual Episode Selector */
+    .tv-controls {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tv-controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tv-controls-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tv-controls button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .episode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .ep-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .ep-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .ep-card.active {
+      border-color: #e50914;
+      background: rgba(229, 9, 20, 0.14);
+      box-shadow: 0 0 0 1px rgba(229, 9, 20, 0.45);
+    }
+    .ep-thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #141724;
+      overflow: hidden;
+    }
+    .ep-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ep-badge {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(8, 9, 14, 0.85);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .ep-runtime {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(8, 9, 14, 0.78);
+      color: #cfd6ea;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .ep-body {
+      padding: 9px 10px;
+    }
+    .ep-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .ep-overview {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #98a0b8;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* Netflix-Style Home Rows */
+    .home-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      margin-top: 8px;
+    }
+    .home-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .home-row-more {
+      background: none;
+      border: none;
+      color: #e50914;
+      font: 700 13px/1 inherit;
+      cursor: pointer;
+    }
+    .home-row-more:hover {
+      text-decoration: underline;
+    }
+    /* ======================================================
+       FLIXIVO PREMIUM GLASS NAVBAR (Multi-Page Navigation)
+    ====================================================== */
+    .fx-navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 12px 24px;
+      background: linear-gradient(180deg, rgba(8, 9, 14, 0.92) 0%, rgba(8, 9, 14, 0.55) 70%, transparent 100%);
+      transition: background 0.25s ease, padding 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      border-bottom: 1px solid transparent;
+    }
+    .fx-navbar.scrolled {
+      padding: 9px 24px;
+      background: rgba(10, 12, 18, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .fx-nav-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .fx-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      user-select: none;
+      text-decoration: none;
+    }
+    .fx-logo-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #e50914;
+      box-shadow: 0 0 12px rgba(229, 9, 20, 0.85);
+    }
+    .fx-logo-text {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #fff;
+    }
+    .fx-nav-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+    .fx-nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      color: #c5cde0;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+    .fx-nav-link:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .fx-nav-link.active {
+      color: #fff;
+      background: #e50914;
+      box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+    }
+    .fx-link-live {
+      color: #ff999e;
+    }
+    .fx-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff2a36;
+      box-shadow: 0 0 8px rgba(255, 42, 54, 0.9);
+      animation: fxPulse 1.4s infinite;
+    }
+    .fx-nav-link.active .fx-live-dot {
+      background: #fff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    }
+    @keyframes fxPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .fx-nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .fx-search-wrap {
+      position: relative;
+      width: 220px;
+      transition: width 0.22s ease;
+    }
+    .fx-search-wrap:focus-within {
+      width: 280px;
+    }
+    .fx-search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .fx-search-box:focus-within {
+      border-color: rgba(229, 9, 20, 0.7);
+      background: rgba(14, 16, 24, 0.95);
+    }
+    .fx-search-box input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 13px;
+    }
+    .fx-action-btn,
+    .fx-auth-btn {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #eef2ff;
+      font: 600 12.5px/1 inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .fx-action-btn:hover,
+    .fx-auth-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.26);
+      color: #fff;
+    }
+    .fx-tg-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #2aabee, #229ed9);
+      color: #fff;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .fx-tg-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(42, 171, 238, 0.45);
+    }
+    a.mobile-nav-btn {
+      text-decoration: none;
+    }
+    section[id], nav[id] {
+      scroll-margin-top: 78px;
+    }
+
+    /* Sub-page clean layouts (keeps DOM intact for app.js) */
+    body[data-page="movies"] #hero-section,
+    body[data-page="movies"] #continue-section,
+    body[data-page="movies"] #sports-section,
+    body[data-page="tv"] #hero-section,
+    body[data-page="tv"] #continue-section,
+    body[data-page="tv"] #sports-section,
+    body[data-page="anime"] #hero-section,
+    body[data-page="anime"] #continue-section,
+    body[data-page="anime"] #sports-section,
+    body[data-page="my-list"] #hero-section,
+    body[data-page="my-list"] #continue-section,
+    body[data-page="my-list"] #sports-section {
+      display: none !important;
+    }
+    body[data-page="movies"] main.container,
+    body[data-page="tv"] main.container,
+    body[data-page="anime"] main.container,
+    body[data-page="my-list"] main.container,
+    body[data-page="sports"] main.container {
+      padding-top: 84px;
+      min-height: 82vh;
+    }
+
+    /* ======================================================
+       FLIXIVO LIVE SPORTS HUB (Matchora + Trend8)
+    ====================================================== */
+    .sp-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff2a36;
+      box-shadow: 0 0 8px rgba(255, 42, 54, 0.9);
+      display: inline-block;
+      flex-shrink: 0;
+      animation: spPulse 1.5s infinite;
+    }
+    @keyframes spPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.28); }
+    }
+    .sp-section {
+      margin: 22px 0 26px;
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.015) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .sp-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .sp-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sp-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      letter-spacing: -0.02em;
+    }
+    .sp-live-counter {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(229, 9, 20, 0.16);
+      border: 1px solid rgba(229, 9, 20, 0.4);
+      color: #ff6b72;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .sp-controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sp-search {
+      width: 205px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(8, 9, 14, 0.72);
+      color: #fff;
+      font: 500 12.5px/1.2 inherit;
+      outline: none;
+    }
+    .sp-search:focus {
+      border-color: #e50914;
+    }
+    .sp-view-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cfd6ea;
+      font: 600 12px/1 inherit;
+      cursor: pointer;
+    }
+    .sp-view-btn:hover,
+    .sp-view-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+    .sp-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sp-tabs,
+    .sp-sport-chips {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .sp-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #b7c0d8;
+      font: 600 12.5px/1 inherit;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .sp-tab:hover {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .sp-tab.active {
+      background: #e50914;
+      border-color: #e50914;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(229, 9, 20, 0.35);
+    }
+    .sp-chip {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(8, 9, 14, 0.55);
+      color: #98a2bd;
+      font: 600 11.5px/1 inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sp-chip:hover,
+    .sp-chip.active {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fff;
+    }
+    .sp-track-wrap {
+      position: relative;
+    }
+    .sp-list {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 4px 2px 10px;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+    .sp-list.sp-grid-mode {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      overflow-x: visible;
+    }
+    .sp-scroll-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-55%);
+      z-index: 4;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(10, 12, 18, 0.88);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .sp-scroll-btn:hover {
+      background: #e50914;
+      border-color: #e50914;
+    }
+    .sp-scroll-btn.prev { left: -8px; }
+    .sp-scroll-btn.next { right: -8px; }
+    .sp-list.sp-grid-mode ~ .sp-scroll-btn { display: none; }
+    .sp-card {
+      min-width: 280px;
+      max-width: 280px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(155deg, #131622 0%, #0d0f18 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .sp-list.sp-grid-mode .sp-card {
+      min-width: 0;
+      max-width: none;
+    }
+    .sp-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(229, 9, 20, 0.7);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .sp-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #9ba4be;
+    }
+    .sp-league-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .sp-league-icon {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .sp-league-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .sp-status-pill {
+      flex-shrink: 0;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.07);
+      color: #d6ddf0;
+    }
+    .sp-status-pill.live {
+      background: #e50914;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sp-status-pill.replay {
+      background: rgba(99, 102, 241, 0.22);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+    }
+    .sp-matchup {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+    .sp-team {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .sp-crest {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 800;
+      color: #cfd6ea;
+    }
+    .sp-crest img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+    }
+    .sp-team-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f3f5fb;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .sp-center-score {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .sp-score-box {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .sp-score-box.vs {
+      color: #e50914;
+      background: rgba(229, 9, 20, 0.12);
+      font-size: 11.5px;
+    }
+    .sp-event-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.38;
+      margin: 8px 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 40px;
+    }
+    .sp-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11.5px;
+      color: #9ba4be;
+    }
+    .sp-watch-cta {
+      color: #fff;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(229, 9, 20, 0.16);
+      border: 1px solid rgba(229, 9, 20, 0.35);
+    }
+    .sp-skeleton {
+      min-width: 280px;
+      height: 176px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #111420 25%, #1a1f31 50%, #111420 75%);
+      background-size: 200% 100%;
+      animation: spShimmer 1.3s infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .sp-empty {
+      width: 100%;
+      padding: 28px 16px;
+      text-align: center;
+      color: #9ba4be;
+      font-size: 13.5px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+    .sp-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 5, 10, 0.88);
+      backdrop-filter: blur(10px);
+    }
+    .sp-modal.open {
+      display: flex;
+    }
+    .sp-modal-card {
+      width: 100%;
+      max-width: 1040px;
+      max-height: 94vh;
+      overflow-y: auto;
+      border-radius: 18px;
+      background: #0d0f17;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+      padding: 18px;
+      color: #fff;
+    }
+    .sp-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .sp-modal-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .sp-modal-league {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ff4d57;
+    }
+    .sp-modal-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .sp-modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .sp-mirror-select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #151927;
+      color: #e2e8f0;
+      font: 600 12px/1 inherit;
+      cursor: pointer;
+    }
+    .sp-player-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .sp-player-box iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .sp-channels-wrap {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .sp-channels-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sp-channels-heading {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .sp-channels-hint {
+      font-size: 11.5px;
+      color: #8f99b3;
+    }
+    .sp-channels-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .sp-ch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.045);
+      color: #e2e8f0;
+      font: 600 12px/1 inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sp-ch-btn:hover {
+      border-color: rgba(229, 9, 20, 0.65);
+      background: rgba(229, 9, 20, 0.14);
+      color: #fff;
+    }
+    .sp-ch-btn.active {
+      background: #e50914;
+      border-color: #e50914;
+      color: #fff;
+    }
+    .sp-ch-q {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.35);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .sp-ch-online {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 1120px) {
+      .fx-nav-links { display: none; }
+    }
+    @media (max-width: 768px) {
+      .sp-section { padding: 14px; }
+      .sp-search { width: 100%; }
+      .sp-controls-right { width: 100%; }
+      .sp-scroll-btn { display: none; }
+      .sp-card { min-width: 255px; max-width: 255px; }
+      .sp-modal { padding: 8px; }
+      .sp-modal-card { padding: 12px; }
+      .sp-modal-title { font-size: 16px; }
+    }
+    @media (max-width: 720px) {
+      .fx-navbar { padding: 10px 14px; }
+      .fx-logo-text { font-size: 17px; }
+      .fx-search-wrap { width: 150px; }
+      .fx-search-wrap:focus-within { width: 190px; }
+      .fx-action-btn { display: none; }
+    }
+    @media (max-width: 600px) {
+      .episode-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        max-height: 300px;
+      }
+      .ep-overview {
+        display: none;
+      }
+    }
+  </style>
+
+  <!-- Google Site Name Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Flixivo",
+    "alternateName": ["Flixivo Movies", "Flixivo Online"],
+    "url": "https://flixivo.vercel.app/"
+  }
+  </script>
+
+  <!-- Vercel Web Analytics -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-page="anime">
+
+  <!-- Cinema Mode Dimmer -->
+  <div id="cinema-backdrop" class="cinema-backdrop"></div>
+
+  <!-- Premium Multi-Page Glass Navbar -->
+  <header class="fx-navbar" id="fx-navbar">
+    <div class="fx-nav-inner">
+      <div class="fx-brand" id="logo-btn" title="Flixivo Home">
+        <span class="fx-logo-dot"></span>
+        <span class="fx-logo-text">FLIXIVO</span>
+      </div>
+
+      <nav class="fx-nav-links" id="fx-nav-links" aria-label="Primary Navigation">
+        <a href="/" class="fx-nav-link" data-fx-page="home">Home</a>
+        <a href="/sports" class="fx-nav-link fx-link-live" data-fx-page="sports">
+          <span class="fx-live-dot"></span> Live Sports
+        </a>
+        <a href="/movies" class="fx-nav-link" data-fx-page="movies">Movies</a>
+        <a href="/tv" class="fx-nav-link" data-fx-page="tv">TV Series</a>
+        <a href="/anime" class="fx-nav-link" data-fx-page="anime">Anime</a>
+        <a href="/my-list" class="fx-nav-link" data-fx-page="my-list">My List</a>
+      </nav>
+
+      <div class="fx-nav-right">
+        <div class="search-wrap fx-search-wrap" id="fx-search-wrap">
+          <form id="search-form" class="search-box fx-search-box" autocomplete="off">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="search-input" placeholder="Search movies, series, ID..." />
+            <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </form>
+          <div id="search-dropdown" class="search-dropdown"></div>
+        </div>
+
+        <button type="button" id="install-btn" class="install-btn" title="Install Flixivo App">Install</button>
+        <button type="button" id="open-requests-btn" class="fx-action-btn" title="Request or Report">Requests</button>
+        <button type="button" id="auth-btn" class="auth-btn fx-auth-btn">Sign In</button>
+        <a id="telegram-link" class="fx-tg-btn" href="https://t.me/flixivo_vercel" target="_blank" rel="noopener" title="Join Telegram">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Cinematic Hero Carousel -->
+  <section id="hero-section" class="hero">
+    <div id="hero-bg" class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content container">
+      <span id="hero-badge" class="hero-badge">Featured Trending</span>
+      <h1 id="hero-title" class="hero-title">Flixivo — Watch Latest Movies &amp; TV Series Online</h1>
+      <div id="hero-meta" class="hero-meta"></div>
+      <p id="hero-overview" class="hero-overview">Discover and stream trending movies, web series, Hindi, South Indian, Hollywood, and Anime in HD on Flixivo.</p>
+      <div class="hero-actions">
+        <button id="hero-play" class="btn-primary">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3"></polygon>
+          </svg>
+          Watch Now
+        </button>
+        <button id="hero-trailer" class="btn-glass">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+            <path d="M7 3v18"></path>
+            <path d="M3 7.5h4"></path>
+            <path d="M3 12h18"></path>
+            <path d="M3 16.5h4"></path>
+            <path d="M17 3v18"></path>
+            <path d="M17 7.5h4"></path>
+            <path d="M17 16.5h4"></path>
+          </svg>
+          Trailer
+        </button>
+        <button id="hero-watchlist" class="btn-glass">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          My List
+        </button>
+      </div>
+      <div class="hero-controls">
+        <div id="hero-dots" class="hero-dots"></div>
+        <div class="hero-arrows">
+          <button id="hero-prev" class="icon-btn" aria-label="Previous">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button id="hero-next" class="icon-btn" aria-label="Next">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- Theater Player Section -->
+    <section id="player-section" class="player-section">
+      <div class="player-top">
+        <div class="player-title-wrap">
+          <span class="live-pill">HD</span>
+          <h2 id="now-playing-title">Movie Title</h2>
+        </div>
+        <div class="player-actions">
+          <button id="lights-btn" class="btn-glass">Lights Off</button>
+          <button id="trailer-btn" class="btn-glass" style="display:none;">Trailer</button>
+          <button id="watchlist-btn" class="btn-glass">+ My List</button>
+          <button id="share-btn" class="btn-glass">Share</button>
+          <button id="close-player" class="btn-danger">Close</button>
+        </div>
+      </div>
+
+      <div class="video-wrapper">
+        <iframe id="stream-frame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
+
+        <!-- Pre-Play Ad Overlay -->
+        <div id="preplay-ad" class="preplay-ad">
+          <div class="preplay-ad-box">
+            <!-- PASTE YOUR 300x250 AD CODE HERE -->
+            <span>Advertisement</span>
+          </div>
+          <button id="skip-ad-btn" class="btn-primary" disabled>Skip Ad in 5s</button>
+        </div>
+      </div>
+
+      <div class="player-bar">
+        <div class="server-bar" id="server-bar"></div>
+        <div class="player-tip-wrap">
+          <span class="player-tip">If video doesn't load, switch servers.</span>
+          <button type="button" id="report-btn" class="report-btn">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+              <line x1="4" y1="22" x2="4" y2="15"></line>
+            </svg>
+            Report / Request
+          </button>
+        </div>
+      </div>
+
+      <!-- TV Series Visual Episode Picker -->
+      <div id="tv-controls" class="tv-controls">
+        <div class="tv-controls-top">
+          <div class="filters" style="display:flex; align-items:center; gap:10px;">
+            <select id="season-select" aria-label="Select season"></select>
+          </div>
+          <div class="tv-controls-nav">
+            <button type="button" id="prev-ep-btn" class="btn-glass">← Prev Ep</button>
+            <button type="button" id="next-ep-btn" class="btn-glass">Next Ep →</button>
+          </div>
+        </div>
+        <div id="episode-grid" class="episode-grid"></div>
+      </div>
+
+      <!-- Banner Ad Slot Below Player -->
+      <div class="ad-slot" id="ad-below-player">
+        <span>Your Banner Ad Slot</span>
+      </div>
+
+      <!-- Movie / Series Metadata + Cast -->
+      <div class="movie-details">
+        <div class="movie-details-meta" id="movie-meta"></div>
+        <div class="genre-chips" id="movie-genres"></div>
+        <p class="movie-tagline" id="movie-tagline"></p>
+        <p class="movie-overview-text" id="movie-overview"></p>
+
+        <div id="cast-wrap" class="sub-block" style="display:none;">
+          <h3 class="sub-heading">Top Cast</h3>
+          <div id="cast-strip" class="cast-strip"></div>
+        </div>
+
+        <!-- Likes & Comments -->
+        <div class="community-bar">
+          <button type="button" id="like-btn" class="btn-glass like-btn">
+            ♥ Like <span id="like-count">0</span>
+          </button>
+          <span class="comment-count-label">Comments (<span id="comment-count">0</span>)</span>
+        </div>
+
+        <div id="comments-section" class="comments-section">
+          <button type="button" id="comment-login-prompt" class="btn-glass" style="width:100%; justify-content:center;">
+            Sign in with Google to post a comment &amp; sync your list
+          </button>
+          <form id="comment-form" class="comment-form" style="display:none;">
+            <input type="text" id="comment-input" maxlength="500" placeholder="Write a comment or review..." required />
+            <button type="submit" class="btn-primary">Post</button>
+          </form>
+          <div id="comment-list" class="comment-list"></div>
+        </div>
+      </div>
+
+      <div id="similar-wrap" class="sub-block" style="display:none;">
+        <div class="section-header">
+          <h3 class="section-title">More Like This</h3>
+        </div>
+        <div id="similar-strip" class="strip"></div>
+      </div>
+    </section>
+
+    <!-- Continue Watching Strip -->
+    <section id="continue-section" class="section-block" style="display:none;">
+      <div class="section-header">
+        <h2 class="section-title">Continue Watching</h2>
+        <button id="clear-history-btn" class="text-btn">Clear History</button>
+      </div>
+      <div id="continue-strip" class="strip"></div>
+    </section>
+
+    <!-- Live Sports Hub (Matchora + Trend8 Dual Server) -->
+    <section id="sports-section" class="sp-section" aria-label="Live Sports">
+      <div class="sp-head">
+        <div class="sp-title-group">
+          <h2 class="sp-title"><span class="sp-dot"></span> Live Sports</h2>
+          <span id="sp-live-counter" class="sp-live-counter">Checking feeds...</span>
+        </div>
+        <div class="sp-controls-right">
+          <input type="text" id="sp-search-input" class="sp-search" placeholder="Filter team, league, sport..." autocomplete="off" />
+          <a href="/sports" class="sp-view-btn" style="text-decoration:none;">Full Page →</a>
+          <button type="button" id="sp-toggle-view" class="sp-view-btn">View All</button>
+          <button type="button" id="sp-refresh-btn" class="sp-view-btn" title="Refresh matches">↻ Refresh</button>
+        </div>
+      </div>
+
+      <div class="sp-toolbar">
+        <div class="sp-tabs" id="sp-tabs">
+          <button type="button" class="sp-tab active" data-sp-tab="matchora-live">Live Now</button>
+          <button type="button" class="sp-tab" data-sp-tab="matchora-today">Today's Matches</button>
+          <button type="button" class="sp-tab" data-sp-tab="trend8-live">Server 2 · Live</button>
+          <button type="button" class="sp-tab" data-sp-tab="trend8-today">Server 2 · All Today</button>
+          <button type="button" class="sp-tab" data-sp-tab="matchora-replays">Replays</button>
+        </div>
+        <div class="sp-sport-chips" id="sp-sport-chips"></div>
+      </div>
+
+      <div class="sp-track-wrap">
+        <div id="sp-list" class="sp-list">
+          <div class="sp-skeleton"></div>
+          <div class="sp-skeleton"></div>
+          <div class="sp-skeleton"></div>
+          <div class="sp-skeleton"></div>
+        </div>
+        <button type="button" id="sp-scroll-prev" class="sp-scroll-btn prev" aria-label="Scroll left">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" id="sp-scroll-next" class="sp-scroll-btn next" aria-label="Scroll right">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Category Pills -->
+    <nav class="tabs-bar" id="tabs-bar" aria-label="Movie and TV Categories">
+      <button class="tab active" data-mode="home" data-label="Home">Home</button>
+      <button class="tab" data-endpoint="/movie/now_playing" data-type="movie" data-label="Latest Releases">Latest</button>
+      <button class="tab" data-endpoint="/trending/movie/week" data-type="movie" data-label="Trending This Week">Trending</button>
+      <button class="tab" data-endpoint="/trending/tv/week" data-type="tv" data-label="Trending TV Series">TV Series</button>
+      <button class="tab" data-endpoint="/discover/tv" data-type="tv" data-params="with_original_language=hi" data-label="Hindi Web Series">Hindi Series</button>
+      <button class="tab" data-endpoint="/discover/tv" data-type="tv" data-params="with_genres=16&with_original_language=ja" data-label="Anime Series">Anime</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_original_language=hi" data-label="Hindi Movies">Hindi</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_original_language=ta|te|ml|kn" data-label="South Indian Movies">South</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_original_language=en" data-label="Hollywood Movies">Hollywood</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=28" data-label="Action Movies">Action</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=53" data-label="Thriller Movies">Thriller</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=27" data-label="Horror Movies">Horror</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=35" data-label="Comedy Movies">Comedy</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=878" data-label="Sci-Fi Movies">Sci-Fi</button>
+      <button class="tab" data-endpoint="/discover/movie" data-type="movie" data-params="with_genres=16" data-label="Animation">Animation</button>
+      <button class="tab" data-endpoint="/movie/top_rated" data-type="movie" data-label="Top Rated All-Time">Top Rated</button>
+      <button class="tab" data-mode="watchlist" data-label="My Saved List">My List</button>
+    </nav>
+
+    <!-- Netflix-Style Homepage Rows -->
+    <section id="home-rows" class="home-rows"></section>
+
+    <!-- Full Filterable Catalog Grid (for Category Tabs, Search & My List) -->
+    <section id="catalog-section" style="display:none;">
+      <div class="catalog-header">
+        <h2 class="section-title" id="grid-heading">Latest Releases</h2>
+        <div class="filters" id="filters-wrap">
+          <select id="sort-select" aria-label="Sort titles">
+            <option value="popularity.desc">Most Popular</option>
+            <option value="vote_average.desc">Highest Rated</option>
+            <option value="primary_release_date.desc">Newest First</option>
+          </select>
+          <select id="year-select" aria-label="Filter by year">
+            <option value="">All Years</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="movie-grid" class="grid"></div>
+
+      <div class="load-more-wrap">
+        <button id="load-more" class="btn-glass">Load More</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Live Sports Player Modal -->
+  <div id="sp-modal" class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="sp-modal-title">
+    <div class="sp-modal-card">
+      <div class="sp-modal-head">
+        <div>
+          <div class="sp-modal-meta">
+            <span id="sp-modal-badge" class="sp-status-pill live" style="display:none;"><span class="sp-dot"></span> LIVE</span>
+            <span id="sp-modal-league" class="sp-modal-league">Live Sports</span>
+          </div>
+          <h3 id="sp-modal-title" class="sp-modal-title">Loading match...</h3>
+        </div>
+        <div class="sp-modal-actions">
+          <select id="sp-mirror-select" class="sp-mirror-select" aria-label="Select backup domain" style="display:none;"></select>
+          <button type="button" id="sp-reload-stream" class="btn-glass" title="Reload Player">↻ Reload</button>
+          <button type="button" id="sp-modal-close" class="btn-danger" aria-label="Close sports player">Close</button>
+        </div>
+      </div>
+
+      <div class="sp-player-box">
+        <iframe id="sp-iframe" src="" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
+      </div>
+
+      <div class="sp-channels-wrap">
+        <div class="sp-channels-top">
+          <span class="sp-channels-heading" id="sp-channels-heading">Available Channels / Streams</span>
+          <span class="sp-channels-hint">Stream buffering or blocked? Switch channel or backup domain above.</span>
+        </div>
+        <div id="sp-channels-grid" class="sp-channels-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Official YouTube Trailer Modal -->
+  <div id="trailer-modal" class="modal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>Official Trailer</h3>
+        <button id="trailer-close" class="icon-btn" aria-label="Close trailer">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="video-wrapper">
+        <iframe id="trailer-frame" allow="autoplay; fullscreen; encrypted-media"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Built-In Request & Report Board Modal -->
+  <div id="request-modal" class="modal">
+    <div class="modal-card request-modal-card">
+      <div class="modal-top">
+        <h3>Request Title / Report Broken Link</h3>
+        <button type="button" id="request-close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="req-form">
+        <div class="req-row">
+          <select id="req-type" aria-label="Request type">
+            <option value="request">Request Movie / Series</option>
+            <option value="report">Report Broken Server</option>
+          </select>
+          <input type="text" id="req-search-input" placeholder="Search TMDB movie or TV series..." autocomplete="off" />
+        </div>
+        <div id="req-search-results" class="req-search-results"></div>
+        <div id="req-selected-box" class="req-selected-box" style="display:none;"></div>
+        <input type="text" id="req-note" maxlength="300" placeholder="Optional note (e.g., Hindi dubbed, Server 2 not working)..." />
+        <button type="button" id="req-submit-btn" class="btn-primary">Submit to Board</button>
+      </div>
+      <h4 class="sub-heading" style="margin-top:18px;">Recent Community Requests</h4>
+      <div id="req-board-list" class="req-board-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification & Scroll To Top -->
+  <div id="toast" class="toast"></div>
+  <button id="back-to-top" class="back-to-top" aria-label="Back to top">
+    <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="12" y1="19" x2="12" y2="5"></line>
+      <polyline points="5 12 12 5 19 12"></polyline>
+    </svg>
+  </button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <a class="mobile-nav-btn" href="/" data-fx-page="home">
+      <span>
+        <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </span>
+      <small>Home</small>
+    </a>
+    <a class="mobile-nav-btn" href="/movies" data-fx-page="movies">
+      <span>
+        <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="18" height="18" x="3" y="3" rx="2"/>
+          <path d="M7 3v18"/><path d="M17 3v18"/>
+          <path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/>
+          <path d="M17 7.5h4"/><path d="M17 16.5h4"/>
+        </svg>
+      </span>
+      <small>Movies</small>
+    </a>
+    <a class="mobile-nav-btn" href="/sports" data-fx-page="sports">
+      <span>
+        <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+          <path d="M2 12h20"/>
+        </svg>
+      </span>
+      <small>Sports</small>
+    </a>
+    <a class="mobile-nav-btn" href="/tv" data-fx-page="tv">
+      <span>
+        <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="20" height="15" x="2" y="7" rx="2" ry="2"/>
+          <polyline points="17 2 12 7 7 2"/>
+        </svg>
+      </span>
+      <small>TV</small>
+    </a>
+    <a class="mobile-nav-btn" href="/my-list" data-fx-page="my-list">
+      <span>
+        <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      </span>
+      <small>My List</small>
+    </a>
+  </nav>
+
+  <footer>
+    <p><strong>Flixivo</strong> — Free Movie, TV Series &amp; Live Sports Discovery</p>
+    <p class="tmdb-credit">Watch the latest trending movies, web series, live sports, Hindi, South Indian, Hollywood, and Anime online on Flixivo with fast playback, trailers, cast info, and personal watchlists.</p>
+    <p class="tmdb-credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/community.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/sports.js"></script>
+  <script src="/js/page-init.js"></script>
+</body>
+</html>
