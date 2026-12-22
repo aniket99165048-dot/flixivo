@@ -1,4 +1,4 @@
-const S2_HOSTS = [
+const S1_HOSTS = [
   "https://matchora.pro",
   "https://matchora.st",
   "https://matchora.link",
@@ -14,21 +14,15 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Invalid request" });
   }
 
-  let targets = [];
   const headers = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     Accept: "application/json"
   };
 
-  if (s === "1") {
-    targets = [`https://sports4u.st${path}`];
-    headers.Referer = "https://sports4u.st/";
-    headers.Origin = "https://sports4u.st";
-  } else if (s === "3") {
-    targets = [`https://trendy448.st${path}`];
-  } else {
-    targets = S2_HOSTS.map((host) => `${host}${path}`);
-  }
+  const targets =
+    s === "2"
+      ? [`https://trendy448.st${path}`]
+      : S1_HOSTS.map((host) => `${host}${path}`);
 
   for (const url of targets) {
     try {
