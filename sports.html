@@ -792,6 +792,58 @@
       .fx-search-wrap:focus-within { width: 190px; }
       .fx-action-btn { display: none; }
     }
+  
+    /* 7-Day Upcoming Matches Calendar Strip */
+    .sp-cal-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 12px;
+      margin-bottom: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+    .sp-cal-day {
+      flex: 0 0 auto;
+      min-width: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(14, 17, 27, 0.85);
+      color: #b7c0d8;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .sp-cal-day:hover {
+      border-color: rgba(229, 9, 20, 0.65);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .sp-cal-day.active {
+      background: linear-gradient(135deg, #e50914, #b90710);
+      border-color: #e50914;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(229, 9, 20, 0.35);
+    }
+    .sp-cal-dow {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.8;
+    }
+    .sp-cal-date {
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
   </style>
 
   <!-- Vercel Web Analytics -->
@@ -856,14 +908,17 @@
       <div class="sp-toolbar">
         <div class="sp-tabs" id="sp-tabs">
           <button type="button" class="sp-tab active" data-sp-tab="s1-live">Live Now</button>
-          <button type="button" class="sp-tab" data-sp-tab="s1-today">Today's Matches</button>
+          <button type="button" class="sp-tab" data-sp-tab="s1-day">7-Day Schedule</button>
           <button type="button" class="sp-tab" data-sp-tab="s2-live">Server 2 · Live</button>
-          <button type="button" class="sp-tab" data-sp-tab="s2-today">Server 2 · Schedule</button>
-          <button type="button" class="sp-tab" data-sp-tab="s3-live">Server 3 · Live</button>
+          <button type="button" class="sp-tab" data-sp-tab="s2-day">Server 2 · Calendar</button>
+          <button type="button" class="sp-tab" data-sp-tab="s3-live">Server 3 · Today</button>
           <button type="button" class="sp-tab" data-sp-tab="replays">Replays</button>
         </div>
         <div class="sp-sport-chips" id="sp-sport-chips"></div>
       </div>
+
+      <!-- 7-Day Upcoming Matches Calendar -->
+      <div id="sp-calendar" class="sp-cal-strip" aria-label="7-Day Match Calendar"></div>
 
       <div class="sp-track-wrap">
         <div id="sp-list" class="sp-list sp-grid-mode">
@@ -901,7 +956,13 @@
       </div>
 
       <div class="sp-player-box">
-        <iframe id="sp-iframe" src="" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
+        <iframe
+          id="sp-iframe"
+          src=""
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
       </div>
 
       <div class="sp-channels-wrap">
