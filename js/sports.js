@@ -1,16 +1,31 @@
 (() => {
   "use strict";
 
-  const API_ORIGIN = "https://sports4u.st";
-  const DEFAULT_COUNTRY = "IN";
+  const S1_ORIGIN = "https://sports4u.st";
+  const S2_HOSTS = [
+    "https://matchora.pro",
+    "https://matchora.st",
+    "https://matchora.link",
+    "https://matchora.cyou",
+    "https://pecufa.cyou",
+    "https://donani.cyou",
+    "https://r1.zocatuc.cyou",
+    "https://r2.zocatuc.cyou",
+    "https://r3.zocatuc.cyou",
+    "https://r4.zocatuc.cyou",
+    "https://r5.zocatuc.cyou"
+  ];
+  const S3_API = "https://trendy448.st/api";
 
   const state = {
-    tab: "live",
+    activeS2Host: S2_HOSTS[0],
+    useS2Proxy: false,
+    tab: "s1-live",
     sportFilter: "all",
     searchQuery: "",
     gridMode: false,
     items: [],
-    currentModal: null // { id, slug, title, league, live, embedBase, serverIndex, totalServers, currentUrl }
+    currentModal: null
   };
 
   const els = {
@@ -30,13 +45,11 @@
     modalBadge: document.getElementById("sp-modal-badge"),
     modalLeague: document.getElementById("sp-modal-league"),
     modalTitle: document.getElementById("sp-modal-title"),
-    langSelect: document.getElementById("sp-lang-select"),
-    shareBtn: document.getElementById("sp-share-stream"),
+    mirrorSelect: document.getElementById("sp-mirror-select"),
     reloadBtn: document.getElementById("sp-reload-stream"),
     closeBtn: document.getElementById("sp-modal-close"),
     iframe: document.getElementById("sp-iframe"),
     channelsHeading: document.getElementById("sp-channels-heading"),
-    playerHint: document.getElementById("sp-player-hint"),
     channelsGrid: document.getElementById("sp-channels-grid")
   };
 
@@ -88,81 +101,203 @@
     return `${dateStr} · ${timeStr}`;
   }
 
-  function absUrl(url) {
+  function extractList(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (!payload || typeof payload !== "object") return [];
+    return (
+      payload.events ||
+      payload.matches ||
+      payload.replays ||
+      payload.streams ||
+      payload.channels ||
+      payload.items ||
+      payload.data ||
+      []
+    );
+  }
+
+  function absUrl(url, origin) {
     if (!url || typeof url !== "string") return "";
     if (url.startsWith("http://") || url.startsWith("https://")) return url;
     if (url.startsWith("//")) return "https:" + url;
-    return `${API_ORIGIN}${url.startsWith("/") ? "" : "/"}${url}`;
+    return `${origin}${url.startsWith("/") ? "" : "/"}${url}`;
   }
 
-  function buildEmbedUrl(embedBase, serverIdx = 0) {
-    const params = new URLSearchParams();
-    const lang = els.langSelect ? els.langSelect.value : "en";
-    if (lang) params.set("lang", lang);
-    if (DEFAULT_COUNTRY) params.set("country", DEFAULT_COUNTRY);
-    params.set("server", String(serverIdx));
-    return `${embedBase}?${params.toString()}`;
+  function rewriteS2Url(url) {
+    if (!url || !state.activeS2Host) return url || "";
+    try {
+      const u = new URL(url);
+      const isKnown = S2_HOSTS.some((h) => new URL(h).host === u.host);
+      return isKnown ? `${state.activeS2Host}${u.pathname}${u.search}` : url;
+    } catch {
+      return url;
+    }
   }
 
-  async function fetchJson(path, timeoutMs = 6500) {
+  async function fetchJsonWithTimeout(url, timeoutMs = 5500) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(`${API_ORIGIN}${path}`, { signal: controller.signal });
+      const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+      return JSON.parse(await res.text());
     } finally {
       clearTimeout(timer);
     }
   }
 
-  function mapEvent(ev, forceLive = false) {
-    const comp = Array.isArray(ev.competitors) ? ev.competitors : [];
-    const c0 = comp[0] || null;
-    const c1 = comp[1] || null;
+  async function fetchS1Json(path) {
+    return fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}`, 7500);
+  }
 
-    const home = c0?.name || c0?.shortName || "";
-    const away = c1?.name || c1?.shortName || "";
-    const hasTwoTeams = Boolean(home && away);
+  async function fetchS2Json(path) {
+    if (state.useS2Proxy) {
+      return fetchJsonWithTimeout(`/api/sports?s=2&path=${encodeURIComponent(path)}`, 7000);
+    }
 
-    const slugOrId = String(ev.slug || ev.id || "");
-    const title = ev.name || (hasTwoTeams ? `${home} vs ${away}` : "Live Match");
+    const ordered = [state.activeS2Host, ...S2_HOSTS.filter((h) => h !== state.activeS2Host)];
+    for (const host of ordered.slice(0, 3)) {
+      try {
+        const data = await fetchJsonWithTimeout(`${host}${path}`, 4000);
+        state.activeS2Host = host;
+        populateMirrorSelect();
+        return data;
+      } catch (_) {}
+    }
 
-    const leagueObj = ev.league && typeof ev.league === "object" ? ev.league : null;
-    const leagueName = leagueObj?.name || (typeof ev.league === "string" ? ev.league : "") || ev.sport || "Live Sports";
-    const leagueBadge = absUrl(leagueObj?.logo || "");
+    try {
+      const data = await fetchJsonWithTimeout(`/api/sports?s=2&path=${encodeURIComponent(path)}`, 6500);
+      state.useS2Proxy = true;
+      return data;
+    } catch (_) {}
 
-    const statusObj = ev.status && typeof ev.status === "object" ? ev.status : {};
-    const statusState = String(statusObj.state || ev.status || "").toLowerCase();
-    const isLive = forceLive || ["in", "live", "in_play", "inprogress"].includes(statusState);
+    for (const host of ordered.slice(3)) {
+      try {
+        const data = await fetchJsonWithTimeout(`${host}${path}`, 4000);
+        state.activeS2Host = host;
+        populateMirrorSelect();
+        return data;
+      } catch (_) {}
+    }
 
-    const hasScore =
-      c0?.score !== undefined && c0?.score !== null && c0?.score !== "" &&
-      c1?.score !== undefined && c1?.score !== null && c1?.score !== "";
-    const score = hasScore ? `${c0.score} - ${c1.score}` : "";
+    throw new Error("Server 2 unreachable");
+  }
 
-    return {
-      id: slugOrId,
-      slug: slugOrId,
-      home,
-      away,
-      hasTwoTeams,
-      title,
-      sport: String(ev.sport || "sports").toLowerCase(),
-      league: leagueName,
-      homeBadge: absUrl(c0?.logo || ""),
-      awayBadge: absUrl(c1?.logo || ""),
-      leagueBadge,
-      kickoffMs: toMs(ev.start || 0),
-      live: isLive,
-      minute: statusObj.clock || statusObj.detail || "",
-      score,
-      embedBase: `${API_ORIGIN}/api/embed/event/${encodeURIComponent(slugOrId)}`
-    };
+  async function fetchS3Json(path) {
+    try {
+      return await fetchJsonWithTimeout(`${S3_API}${path}`, 4500);
+    } catch (_) {
+      return fetchJsonWithTimeout(`/api/sports?s=3&path=${encodeURIComponent(`/api${path}`)}`, 6500);
+    }
+  }
+
+  function populateMirrorSelect() {
+    els.mirrorSelect.innerHTML = S2_HOSTS.map((h, i) => {
+      return `<option value="${esc(h)}" ${h === state.activeS2Host ? "selected" : ""}>Backup ${i + 1}</option>`;
+    }).join("");
   }
 
   function showSkeletons() {
     els.list.innerHTML = Array(5).fill('<div class="sp-skeleton"></div>').join("");
+  }
+
+  function mapS1Event(m, forceLive = false) {
+    const homeObj = typeof m.home === "object" && m.home ? m.home : (m.teams?.home || null);
+    const awayObj = typeof m.away === "object" && m.away ? m.away : (m.teams?.away || null);
+
+    const home = homeObj?.name || m.home_name || m.home_team || (typeof m.home === "string" ? m.home : "");
+    const away = awayObj?.name || m.away_name || m.away_team || (typeof m.away === "string" ? m.away : "");
+    const hasTwoTeams = Boolean(home && away);
+
+    const slug = String(m.slug || m.id || m.event_id || "");
+    const title = m.title || m.name || (hasTwoTeams ? `${home} vs ${away}` : home || "Live Event");
+
+    const rawSport = typeof m.sport === "object" ? (m.sport?.name || m.sport?.slug) : (m.sport || m.category);
+    const rawLeague = typeof m.league === "object" ? m.league?.name : (m.league || m.competition?.name || m.tournament);
+
+    const homeBadge = absUrl(
+      homeObj?.logo || homeObj?.badge || homeObj?.crest || m.home_logo || m.home_badge || "",
+      S1_ORIGIN
+    );
+    const awayBadge = absUrl(
+      awayObj?.logo || awayObj?.badge || awayObj?.crest || m.away_logo || m.away_badge || "",
+      S1_ORIGIN
+    );
+    const leagueBadge = absUrl(
+      (typeof m.league === "object" ? m.league?.logo || m.league?.badge : "") || m.league_logo || m.league_badge || "",
+      S1_ORIGIN
+    );
+
+    let score = "";
+    if (typeof m.score === "string" && m.score.trim()) {
+      score = m.score.trim();
+    } else if (m.score && typeof m.score === "object" && m.score.home != null && m.score.away != null) {
+      score = `${m.score.home} - ${m.score.away}`;
+    } else if (homeObj?.score != null && awayObj?.score != null) {
+      score = `${homeObj.score} - ${awayObj.score}`;
+    } else if (m.home_score != null && m.away_score != null) {
+      score = `${m.home_score} - ${m.away_score}`;
+    }
+
+    const statusStr = String(m.status || m.state || "").toLowerCase();
+    const isLive =
+      forceLive ||
+      Boolean(m.live || m.is_live || m.isLive) ||
+      ["live", "in", "in_play", "inplay", "inprogress", "1h", "2h", "ht"].includes(statusStr);
+
+    const kickoffMs = toMs(m.start_time || m.startTime || m.kickoff || m.date || m.time || 0);
+    const streamCount = Number(
+      m.stream_count || m.streams_count || m.channel_count || (Array.isArray(m.streams) ? m.streams.length : 0)
+    );
+
+    return {
+      provider: "s1",
+      id: slug,
+      slug,
+      home,
+      away,
+      hasTwoTeams,
+      title,
+      sport: String(rawSport || "Sports").toLowerCase(),
+      league: String(rawLeague || rawSport || "Live Sports"),
+      homeBadge,
+      awayBadge,
+      leagueBadge,
+      kickoffMs,
+      live: isLive,
+      minute: m.minute || m.clock || m.elapsed || null,
+      score,
+      channelCount: streamCount,
+      watching: Number(m.watching || m.viewers || 0),
+      embedUrl: m.embed_url || m.embedUrl || "",
+      isReplay: false
+    };
+  }
+
+  function mapS2Event(m, isReplay = false) {
+    const channels = Array.isArray(m.channels) ? m.channels : [];
+    const hasTwoTeams = Boolean(m.home && m.away);
+    return {
+      provider: isReplay ? "s2-replay" : "s2",
+      id: String(m.id),
+      home: m.home || "",
+      away: m.away || "",
+      hasTwoTeams,
+      title: hasTwoTeams ? `${m.home} vs ${m.away}` : (m.home || m.title || "Live Event"),
+      sport: (m.sport || "Sports").toLowerCase(),
+      league: m.league || m.sport || "Live Sports",
+      homeBadge: rewriteS2Url(m.home_badge),
+      awayBadge: rewriteS2Url(m.away_badge),
+      leagueBadge: rewriteS2Url(m.league_badge),
+      kickoffMs: toMs(m.kickoff || 0),
+      live: Boolean(m.live) || String(m.status || "").toUpperCase() === "LIVE",
+      minute: m.minute,
+      score: m.score,
+      channelCount: Number(m.channel_count || channels.length || 0),
+      channels,
+      watching: Number(m.watching || 0),
+      isReplay
+    };
   }
 
   async function loadTab(tab, silent = false) {
@@ -173,49 +308,95 @@
     }
 
     try {
-      let path = "/api/events/live?view=list";
-      if (tab === "today") {
-        const now = new Date();
-        const pad = (n) => (n < 10 ? "0" : "") + n;
-        const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-        path = `/api/events?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}&limit=500&view=list`;
+      if (tab === "s1-live" || tab === "s1-today") {
+        let path = "/api/events/live?view=list";
+        if (tab === "s1-today") {
+          const now = new Date();
+          const pad = (n) => (n < 10 ? "0" : "") + n;
+          const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+          path = `/api/events?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}&limit=500&view=list`;
+        }
+
+        const payload = await fetchS1Json(path);
+        const raw = extractList(payload);
+        state.items = raw
+          .map((m) => mapS1Event(m, tab === "s1-live"))
+          .sort((a, b) => {
+            if (a.live !== b.live) return a.live ? -1 : 1;
+            if (b.watching !== a.watching) return b.watching - a.watching;
+            return a.kickoffMs - b.kickoffMs;
+          });
+      } else if (tab === "s3-live") {
+        const payload = await fetchS3Json("/matches/live");
+        const raw = extractList(payload);
+        state.items = raw.map((m) => ({
+          provider: "s3",
+          id: String(m.id),
+          hasTwoTeams: false,
+          title: m.title || "Live Event",
+          sport: (m.category || "Sports").toLowerCase(),
+          league: (m.league || m.category || "Sports").toUpperCase(),
+          kickoffMs: toMs(m.date || 0),
+          live: true,
+          sources: Array.isArray(m.sources) ? m.sources : [],
+          watchUrl: m.watch_url || m.embed_url || "",
+          isReplay: false
+        }));
+      } else {
+        const isReplay = tab === "replays";
+        let endpoint = "/api/v1/live";
+        if (tab === "s2-today") endpoint = "/api/v1/schedule?watchable=1";
+        if (isReplay) endpoint = "/api/v1/replays";
+
+        let payload = await fetchS2Json(endpoint);
+        let raw = extractList(payload);
+
+        if (tab === "s2-live" && raw.length === 0 && !silent) {
+          const todayBtn = els.tabs.querySelector('[data-sp-tab="s2-today"]');
+          if (todayBtn) setActiveTabUI(todayBtn);
+          state.tab = "s2-today";
+          payload = await fetchS2Json("/api/v1/schedule?watchable=1");
+          raw = extractList(payload);
+        }
+
+        state.items = raw
+          .map((m) => mapS2Event(m, isReplay))
+          .sort((a, b) => {
+            if (isReplay) return 0;
+            if (a.live !== b.live) return a.live ? -1 : 1;
+            if (a.live && b.live) return b.watching - a.watching;
+            return a.kickoffMs - b.kickoffMs;
+          });
       }
-
-      const payload = await fetchJson(path);
-      const raw = Array.isArray(payload) ? payload : (payload.data || payload.events || []);
-
-      if (tab === "live" && raw.length === 0 && !silent) {
-        const todayBtn = els.tabs.querySelector('[data-sp-tab="today"]');
-        if (todayBtn) setActiveTabUI(todayBtn);
-        return loadTab("today", false);
-      }
-
-      state.items = raw
-        .map((ev) => mapEvent(ev, tab === "live"))
-        .sort((a, b) => {
-          if (a.live !== b.live) return a.live ? -1 : 1;
-          return a.kickoffMs - b.kickoffMs;
-        });
 
       updateCounter();
       buildSportChips();
       renderCards();
-    } catch (err) {
-      console.error("[Flixivo Sports] Feed error:", err);
+    } catch (_) {
+      if (tab === "s1-live" && !silent) {
+        const s2Btn = els.tabs.querySelector('[data-sp-tab="s2-live"]');
+        if (s2Btn) {
+          setActiveTabUI(s2Btn);
+          return loadTab("s2-live", false);
+        }
+      }
+
       if (!silent) {
-        els.counter.textContent = "Feed busy";
-        els.list.innerHTML = `<div class="sp-empty">Could not load matches right now. Click <strong>Refresh</strong> to try again.</div>`;
+        els.counter.textContent = "Server busy";
+        els.list.innerHTML = `<div class="sp-empty">Could not load this server right now. Switch tabs above or click <strong>Refresh</strong>.</div>`;
       }
     }
   }
 
   function updateCounter() {
     const liveCount = state.items.filter((i) => i.live).length;
-    if (liveCount > 0) {
-      els.counter.textContent = `${liveCount} Live Now`;
+    if (state.tab === "replays") {
+      els.counter.textContent = `${state.items.length} Replays`;
+    } else if (liveCount > 0) {
+      els.counter.textContent = `${liveCount} Live · ${state.items.length} Total`;
     } else {
-      els.counter.textContent = `${state.items.length} Matches Today`;
+      els.counter.textContent = `${state.items.length} Matches`;
     }
   }
 
@@ -226,7 +407,7 @@
       counts.set(key, (counts.get(key) || 0) + 1);
     });
 
-    const priority = ["cricket", "soccer", "football", "basketball", "hockey", "volleyball", "tennis", "fighting"];
+    const priority = ["cricket", "soccer", "football", "basketball", "fighting", "ice hockey"];
     const sorted = [...counts.entries()]
       .sort((a, b) => {
         const pa = priority.indexOf(a[0]);
@@ -272,18 +453,24 @@
     const filtered = getFilteredItems();
 
     if (!filtered.length) {
-      els.list.innerHTML = `<div class="sp-empty">No matches match your current filter.</div>`;
+      els.list.innerHTML = `<div class="sp-empty">No matches found for this filter. Try another sport chip or tab.</div>`;
       return;
     }
 
     els.list.innerHTML = filtered
       .map((m, idx) => {
-        const liveLabel = m.minute ? `LIVE · ${esc(m.minute)}` : "LIVE";
-        const statusHtml = m.live
-          ? `<span class="sp-status-pill live"><span class="sp-dot"></span> ${liveLabel}</span>`
-          : `<span class="sp-status-pill">${esc(formatKickoff(m.kickoffMs))}</span>`;
+        const statusHtml = m.isReplay
+          ? `<span class="sp-status-pill replay">REPLAY</span>`
+          : m.live
+            ? `<span class="sp-status-pill live"><span class="sp-dot"></span> LIVE${m.minute ? ` ${esc(m.minute)}` : ""}</span>`
+            : `<span class="sp-status-pill">${esc(formatKickoff(m.kickoffMs))}</span>`;
 
         if (!m.hasTwoTeams) {
+          const srcCount = m.provider === "s3" ? m.sources.length : m.channelCount;
+          const footLeft = srcCount
+            ? `${srcCount} stream${srcCount > 1 ? "s" : ""}${m.watching ? ` · ${m.watching} watching` : ""}`
+            : "HD Stream";
+
           return `
             <article class="sp-card" data-idx="${idx}">
               <div class="sp-card-top">
@@ -295,7 +482,7 @@
               </div>
               <div class="sp-event-title">${esc(m.title)}</div>
               <div class="sp-card-foot">
-                <span>${esc(m.sport.toUpperCase())}</span>
+                <span>${esc(footLeft)}</span>
                 <span class="sp-watch-cta">▶ Watch</span>
               </div>
             </article>
@@ -304,6 +491,9 @@
 
         const scoreText = m.score ? esc(m.score) : "VS";
         const scoreClass = m.score ? "sp-score-box" : "sp-score-box vs";
+        const infoText = m.channelCount
+          ? `${m.channelCount} ch${m.watching ? ` · ${m.watching} watching` : ""}`
+          : m.sport.toUpperCase();
 
         return `
           <article class="sp-card" data-idx="${idx}" data-match-id="${esc(m.id)}">
@@ -328,7 +518,7 @@
               </div>
             </div>
             <div class="sp-card-foot">
-              <span>${esc(m.sport.toUpperCase())}</span>
+              <span>${esc(infoText)}</span>
               <span class="sp-watch-cta">▶ Watch</span>
             </div>
           </article>
@@ -344,66 +534,201 @@
     });
   }
 
-  function renderServerButtons(total, activeIdx, activeLabel = "") {
-    const count = Math.max(1, Math.min(Number(total) || 3, 12));
-    els.channelsGrid.innerHTML = Array.from({ length: count }, (_, idx) => {
-      const isActive = idx === activeIdx;
-      const label = isActive && activeLabel ? activeLabel : `Server ${idx + 1}`;
-      return `
-        <button type="button" class="sp-ch-btn ${isActive ? "active" : ""}" data-srv="${idx}">
-          ${isActive ? `<span class="sp-ch-online"></span>` : ""}
-          <span>${esc(label)}</span>
+  function renderS2Channels(rawChannels, embedPath) {
+    const channels = (Array.isArray(rawChannels) ? rawChannels : [])
+      .filter((ch) => !ch.dead)
+      .sort((a, b) => {
+        const playDiff = Number(Boolean(b.playing)) - Number(Boolean(a.playing));
+        if (playDiff !== 0) return playDiff;
+        return Number(b.watching || 0) - Number(a.watching || 0);
+      });
+
+    if (!channels.length) {
+      els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Auto Best Stream</button>`;
+      return;
+    }
+
+    const activeCh = state.currentModal?.activeCh || "";
+    els.channelsGrid.innerHTML = [
+      `<button type="button" class="sp-ch-btn ${!activeCh ? "active" : ""}" data-ch="">Auto Select</button>`,
+      ...channels.map(
+        (ch, idx) => `
+        <button type="button" class="sp-ch-btn ${activeCh === String(ch.id) ? "active" : ""}" data-ch="${esc(ch.id)}">
+          ${ch.playing ? `<span class="sp-ch-online" title="Active stream"></span>` : ""}
+          <span>${esc(ch.country || "📺")} ${esc(ch.name || `Stream ${idx + 1}`)}</span>
+          ${ch.quality ? `<span class="sp-ch-q">${esc(ch.quality)}</span>` : ""}
+          ${ch.lang && ch.lang !== "Other" ? `<span style="opacity:0.7;">· ${esc(ch.lang)}</span>` : ""}
         </button>
-      `;
-    }).join("");
+      `
+      )
+    ].join("");
 
     els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (!state.currentModal) return;
-        const srvIdx = Number(btn.dataset.srv);
-        const nextUrl = buildEmbedUrl(state.currentModal.embedBase, srvIdx);
-        state.currentModal.serverIndex = srvIdx;
+        els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const chId = btn.dataset.ch;
+        state.currentModal.activeCh = chId || null;
+        const host = els.mirrorSelect.value || state.activeS2Host;
+        const nextUrl = chId
+          ? `${host}${embedPath}?ch=${encodeURIComponent(chId)}`
+          : `${host}${embedPath}`;
         state.currentModal.currentUrl = nextUrl;
-        if (els.playerHint) els.playerHint.textContent = `Switching to Server ${srvIdx + 1}...`;
         els.iframe.src = nextUrl;
-        renderServerButtons(state.currentModal.totalServers, srvIdx);
       });
     });
   }
 
-  function openSportsModal(match) {
+  async function openS1Modal(match) {
+    els.mirrorSelect.style.display = "none";
+    els.channelsHeading.textContent = "Available Streams";
+    els.channelsGrid.innerHTML = `<span style="color:#8f99b3;font-size:12.5px;">Loading streams...</span>`;
+
+    const fallbackUrl = match.embedUrl || `${S1_ORIGIN}/play/${encodeURIComponent(match.slug)}`;
+    state.currentModal = { provider: "s1", id: match.id, currentUrl: fallbackUrl };
+
+    try {
+      const watchData = await fetchS1Json(
+        `/api/events/${encodeURIComponent(match.slug)}/watch?lang=en&country=IN`
+      );
+      if (!state.currentModal || state.currentModal.id !== match.id) return;
+
+      const rawStreams = extractList(watchData);
+      const embedStreams = rawStreams
+        .map((s, i) => {
+          const url = s.embed_url || s.embedUrl || s.iframe_url || s.iframe || s.watch_url || s.url || "";
+          const name = s.channel || s.name || `Stream ${i + 1}`;
+          const lang = s.lang || s.language || "";
+          const quality = s.quality || (s.hd ? "HD" : "");
+          return { url: absUrl(url, S1_ORIGIN), name, lang, quality };
+        })
+        .filter((s) => s.url && !s.url.includes(".m3u8"));
+
+      if (embedStreams.length) {
+        state.currentModal.currentUrl = embedStreams[0].url;
+        els.iframe.src = embedStreams[0].url;
+
+        els.channelsGrid.innerHTML = embedStreams
+          .map(
+            (s, i) => `
+          <button type="button" class="sp-ch-btn ${i === 0 ? "active" : ""}" data-s1-idx="${i}">
+            <span class="sp-ch-online"></span>
+            <span>${esc(s.name)}</span>
+            ${s.quality ? `<span class="sp-ch-q">${esc(s.quality)}</span>` : ""}
+            ${s.lang ? `<span style="opacity:0.75;">· ${esc(s.lang)}</span>` : ""}
+          </button>
+        `
+          )
+          .join("");
+
+        els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            const chosen = embedStreams[Number(btn.dataset.s1Idx)];
+            state.currentModal.currentUrl = chosen.url;
+            els.iframe.src = chosen.url;
+          });
+        });
+        return;
+      }
+    } catch (_) {}
+
+    els.iframe.src = fallbackUrl;
+    els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Default Stream</button>`;
+  }
+
+  async function openSportsModal(match) {
     els.modal.classList.add("open");
     document.body.style.overflow = "hidden";
-
-    // Enforce required iframe rules: no sandbox, strict-origin-when-cross-origin, autoplay/fullscreen/pip
-    els.iframe.removeAttribute("sandbox");
-    els.iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    els.iframe.allow = "autoplay; fullscreen; picture-in-picture";
-    els.iframe.allowFullscreen = true;
 
     els.modalLeague.textContent = match.league || "Live Sports";
     els.modalTitle.textContent = match.title;
     els.modalBadge.style.display = match.live ? "inline-flex" : "none";
-    els.channelsHeading.textContent = "Switch Server";
-    if (els.playerHint) els.playerHint.textContent = "Loading live stream...";
 
-    const startUrl = buildEmbedUrl(match.embedBase, 0);
-    state.currentModal = {
-      id: match.id,
-      slug: match.slug,
-      title: match.title,
-      embedBase: match.embedBase,
-      serverIndex: 0,
-      totalServers: 3,
-      currentUrl: startUrl
-    };
-
-    if (location.pathname.startsWith("/sports") || location.pathname.startsWith("/live/")) {
-      history.replaceState(null, "", `/live/${encodeURIComponent(match.slug)}`);
+    if (match.provider === "s1") {
+      return openS1Modal(match);
     }
 
-    els.iframe.src = startUrl;
-    renderServerButtons(3, 0);
+    if (match.provider === "s3") {
+      els.mirrorSelect.style.display = "none";
+      els.channelsHeading.textContent = "Available Streams";
+      const baseWatchUrl = match.watchUrl;
+      state.currentModal = { provider: "s3", match, currentUrl: baseWatchUrl };
+      els.iframe.src = baseWatchUrl;
+
+      const sources = match.sources || [];
+      if (!sources.length) {
+        els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Default Stream</button>`;
+        return;
+      }
+
+      els.channelsGrid.innerHTML = sources
+        .map(
+          (s, i) => `
+        <button type="button" class="sp-ch-btn ${i === 0 ? "active" : ""}" data-src-idx="${i}">
+          <span class="sp-ch-online"></span>
+          <span>Stream ${i + 1}</span>
+          ${s.hd ? `<span class="sp-ch-q">HD</span>` : ""}
+          ${s.language ? `<span style="opacity:0.75;">· ${esc(s.language)}</span>` : ""}
+        </button>
+      `
+        )
+        .join("");
+
+      els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const s = sources[Number(btn.dataset.srcIdx)];
+          const sep = baseWatchUrl.includes("?") ? "&" : "?";
+          const nextUrl = `${baseWatchUrl}${sep}source=${encodeURIComponent(s.source)}&stream=${encodeURIComponent(s.streamNo || 1)}`;
+          state.currentModal.currentUrl = nextUrl;
+          els.iframe.src = nextUrl;
+        });
+      });
+      return;
+    }
+
+    // Server 2
+    const host = state.activeS2Host;
+    populateMirrorSelect();
+    els.mirrorSelect.style.display = "inline-block";
+    els.mirrorSelect.value = host;
+    els.channelsHeading.textContent = match.isReplay ? "Recorded Channels" : "Broadcast Channels";
+
+    const embedPath = match.isReplay ? `/embed/replay/${match.id}` : `/embed/match/${match.id}`;
+    const apiPath = match.isReplay ? `/api/v1/replays/${match.id}` : `/api/v1/events/${match.id}`;
+
+    state.currentModal = {
+      provider: match.provider,
+      id: match.id,
+      embedPath,
+      activeCh: null,
+      currentUrl: `${host}${embedPath}`
+    };
+    els.iframe.src = state.currentModal.currentUrl;
+
+    if (match.channels && match.channels.length) {
+      renderS2Channels(match.channels, embedPath);
+    } else {
+      els.channelsGrid.innerHTML = `<span style="color:#8f99b3;font-size:12.5px;">Loading channels...</span>`;
+    }
+
+    try {
+      const detail = await fetchS2Json(apiPath);
+      if (!state.currentModal || state.currentModal.id !== match.id) return;
+      if (detail.home && detail.away) {
+        els.modalTitle.textContent = `${detail.home} vs ${detail.away}${detail.score ? ` (${detail.score})` : ""}`;
+      }
+      if (Array.isArray(detail.channels) && detail.channels.length) {
+        renderS2Channels(detail.channels, embedPath);
+      }
+    } catch (_) {
+      if (!match.channels || !match.channels.length) {
+        els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Default Stream</button>`;
+      }
+    }
   }
 
   function closeSportsModal() {
@@ -411,9 +736,6 @@
     els.iframe.src = "";
     state.currentModal = null;
     document.body.style.overflow = "";
-    if (location.pathname.startsWith("/live/")) {
-      history.replaceState(null, "", "/sports");
-    }
   }
 
   function setActiveTabUI(btn) {
@@ -425,26 +747,6 @@
     els.section.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // Listen to player status updates via postMessage
-  window.addEventListener("message", (e) => {
-    if (e.data?.source !== "sports4u-embed") return;
-    if (!state.currentModal) return;
-
-    if (e.data.type === "playing") {
-      const total = Number(e.data.total) || state.currentModal.totalServers || 3;
-      const activeIdx = Math.max(0, (Number(e.data.stream) || 1) - 1);
-      state.currentModal.totalServers = total;
-      state.currentModal.serverIndex = activeIdx;
-      if (els.playerHint) {
-        els.playerHint.textContent = `Playing · ${e.data.server || `Server ${activeIdx + 1}`} (${activeIdx + 1}/${total})`;
-      }
-      renderServerButtons(total, activeIdx, e.data.server || "");
-    } else if (e.data.type === "error" && els.playerHint) {
-      els.playerHint.textContent = "Stream busy — try another server below.";
-    }
-  });
-
-  // Event listeners
   els.tabs.addEventListener("click", (e) => {
     const btn = e.target.closest(".sp-tab");
     if (!btn) return;
@@ -481,33 +783,18 @@
   if (els.navBtn) els.navBtn.addEventListener("click", scrollToSports);
   if (els.mobileBtn) els.mobileBtn.addEventListener("click", scrollToSports);
 
-  if (els.langSelect) {
-    els.langSelect.addEventListener("change", () => {
-      if (!state.currentModal) return;
-      const nextUrl = buildEmbedUrl(state.currentModal.embedBase, state.currentModal.serverIndex);
+  els.mirrorSelect.addEventListener("change", () => {
+    const newHost = els.mirrorSelect.value;
+    state.activeS2Host = newHost;
+    if (state.currentModal && state.currentModal.provider.startsWith("s2")) {
+      const { embedPath, activeCh } = state.currentModal;
+      const nextUrl = activeCh
+        ? `${newHost}${embedPath}?ch=${encodeURIComponent(activeCh)}`
+        : `${newHost}${embedPath}`;
       state.currentModal.currentUrl = nextUrl;
       els.iframe.src = nextUrl;
-    });
-  }
-
-  if (els.shareBtn) {
-    els.shareBtn.addEventListener("click", async () => {
-      if (!state.currentModal) return;
-      const shareUrl = `${location.origin}/live/${encodeURIComponent(state.currentModal.slug)}`;
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: `${state.currentModal.title} — Flixivo`, url: shareUrl });
-          return;
-        }
-        await navigator.clipboard.writeText(shareUrl);
-        const orig = els.shareBtn.textContent;
-        els.shareBtn.textContent = "Copied!";
-        setTimeout(() => { els.shareBtn.textContent = orig; }, 1800);
-      } catch (_) {
-        prompt("Copy match link:", shareUrl);
-      }
-    });
-  }
+    }
+  });
 
   els.reloadBtn.addEventListener("click", () => {
     if (!state.currentModal || !state.currentModal.currentUrl) return;
@@ -527,28 +814,12 @@
     }
   });
 
-  // Auto-refresh live scores every 45s
   setInterval(() => {
-    if (document.visibilityState === "visible") {
+    if (document.visibilityState === "visible" && state.tab !== "replays") {
       loadTab(state.tab, true);
     }
-  }, 45000);
+  }, 60000);
 
-  // Boot & support direct /live/<slug> links
-  loadTab("live", false).then(() => {
-    const direct = location.pathname.match(/^\/live\/([^/]+)/);
-    if (!direct) return;
-    const slug = decodeURIComponent(direct[1]);
-    const found = state.items.find((m) => m.slug === slug);
-    openSportsModal(
-      found || {
-        id: slug,
-        slug,
-        title: slug.replace(/-\d{4}-\d{2}-\d{2}$/, "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        league: "Live Sports",
-        live: true,
-        embedBase: `${API_ORIGIN}/api/embed/event/${encodeURIComponent(slug)}`
-      }
-    );
-  });
+  populateMirrorSelect();
+  loadTab("s1-live", false);
 })();

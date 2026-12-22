@@ -855,8 +855,12 @@
 
       <div class="sp-toolbar">
         <div class="sp-tabs" id="sp-tabs">
-          <button type="button" class="sp-tab active" data-sp-tab="live">Live Now</button>
-          <button type="button" class="sp-tab" data-sp-tab="today">Today's Schedule</button>
+          <button type="button" class="sp-tab active" data-sp-tab="s1-live">Live Now</button>
+          <button type="button" class="sp-tab" data-sp-tab="s1-today">Today's Matches</button>
+          <button type="button" class="sp-tab" data-sp-tab="s2-live">Server 2 · Live</button>
+          <button type="button" class="sp-tab" data-sp-tab="s2-today">Server 2 · Schedule</button>
+          <button type="button" class="sp-tab" data-sp-tab="s3-live">Server 3 · Live</button>
+          <button type="button" class="sp-tab" data-sp-tab="replays">Replays</button>
         </div>
         <div class="sp-sport-chips" id="sp-sport-chips"></div>
       </div>
@@ -890,35 +894,20 @@
           <h3 id="sp-modal-title" class="sp-modal-title">Loading match...</h3>
         </div>
         <div class="sp-modal-actions">
-          <select id="sp-lang-select" class="sp-mirror-select" aria-label="Commentary language">
-            <option value="">Lang: Auto</option>
-            <option value="en" selected>English</option>
-            <option value="hi">Hindi</option>
-            <option value="es">Spanish</option>
-            <option value="ar">Arabic</option>
-            <option value="fr">French</option>
-            <option value="de">German</option>
-          </select>
-          <button type="button" id="sp-share-stream" class="btn-glass" title="Copy Match Link">Share</button>
+          <select id="sp-mirror-select" class="sp-mirror-select" aria-label="Select backup domain" style="display:none;"></select>
           <button type="button" id="sp-reload-stream" class="btn-glass" title="Reload Player">↻ Reload</button>
           <button type="button" id="sp-modal-close" class="btn-danger" aria-label="Close sports player">Close</button>
         </div>
       </div>
 
       <div class="sp-player-box">
-        <iframe
-          id="sp-iframe"
-          src=""
-          allow="autoplay; fullscreen; picture-in-picture"
-          allowfullscreen
-          referrerpolicy="strict-origin-when-cross-origin"
-        ></iframe>
+        <iframe id="sp-iframe" src="" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe>
       </div>
 
       <div class="sp-channels-wrap">
         <div class="sp-channels-top">
-          <span class="sp-channels-heading" id="sp-channels-heading">Switch Server</span>
-          <span class="sp-channels-hint" id="sp-player-hint">Buffering? Switch server or language above.</span>
+          <span class="sp-channels-heading" id="sp-channels-heading">Available Channels / Streams</span>
+          <span class="sp-channels-hint">Stream buffering or blocked? Switch channel or backup domain above.</span>
         </div>
         <div id="sp-channels-grid" class="sp-channels-grid"></div>
       </div>
