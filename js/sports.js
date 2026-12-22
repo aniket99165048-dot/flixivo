@@ -1,9 +1,10 @@
 (() => {
   "use strict";
 
+  // Put matchora.pro first since it is actively serving the JSON feed
   const MATCHORA_HOSTS = [
-    "https://matchora.st",
     "https://matchora.pro",
+    "https://matchora.st",
     "https://matchora.link",
     "https://matchora.cyou",
     "https://pecufa.cyou",
@@ -18,17 +19,16 @@
   const TREND8_API = "https://trendy448.st/api";
 
   const state = {
-    activeHost: null,
-    hostPromise: null,
+    activeHost: MATCHORA_HOSTS[0],
+    useProxy: false,
     tab: "matchora-live",
     sportFilter: "all",
     searchQuery: "",
     gridMode: false,
     items: [],
-    currentModal: null // { provider, id, embedPath, activeCh, match }
+    currentModal: null
   };
 
-  // DOM refs
   const els = {
     section: document.getElementById("sports-section"),
     list: document.getElementById("sp-list"),
@@ -67,16 +67,28 @@
   }
 
   function initials(name) {
-    const parts = String(name || "?").trim().split(/\s+/);
+    const clean = String(name || "SP").replace(/[^a-zA-Z0-9\s]/g, "").trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (!parts.length) return "SP";
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  function formatTime(ts, isMs = false) {
+  function formatKickoff(ts, isMs = false) {
     if (!ts) return "TBA";
     const d = new Date(isMs ? Number(ts) : Number(ts) * 1000);
     if (Number.isNaN(d.getTime())) return "TBA";
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const dayDiff = Math.round((startOfTarget - startOfToday) / 86400000);
+
+    const timeStr = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (dayDiff === 0) return `Today · ${timeStr}`;
+    if (dayDiff === 1) return `Tmrw · ${timeStr}`;
+    const dateStr = d.toLocaleDateString([], { month: "short", day: "numeric" });
+    return `${dateStr} · ${timeStr}`;
   }
 
   function extractList(payload) {
@@ -85,63 +97,88 @@
     return payload.events || payload.matches || payload.replays || payload.items || payload.data || [];
   }
 
-  // Rewrite blocked badge domains (e.g., matchora.st -> active working mirror)
   function rewriteMirrorUrl(url) {
     if (!url || !state.activeHost) return url || "";
     try {
       const u = new URL(url);
       const isMatchora = MATCHORA_HOSTS.some(h => new URL(h).host === u.host);
-      if (isMatchora) {
-        return `${state.activeHost}${u.pathname}${u.search}`;
-      }
-      return url;
+      return isMatchora ? `${state.activeHost}${u.pathname}${u.search}` : url;
     } catch {
       return url;
     }
   }
 
-  // Parallel priority mirror probe (same fast strategy as Matchora's failover script)
-  function resolveMatchoraHost() {
-    if (state.activeHost) return Promise.resolve(state.activeHost);
-    if (state.hostPromise) return state.hostPromise;
+  async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      return JSON.parse(text);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
-    state.hostPromise = new Promise(resolve => {
-      const ok = new Array(MATCHORA_HOSTS.length);
-      let done = false;
-      const last = MATCHORA_HOSTS.length - 1;
+  // Real JSON fetch across Matchora mirrors + optional Vercel /api/sports proxy fallback
+  async function fetchMatchoraJson(path) {
+    if (state.useProxy) {
+      return fetchJsonWithTimeout(`/api/sports?provider=matchora&path=${encodeURIComponent(path)}`, 7000);
+    }
 
-      const finish = host => {
-        if (done) return;
-        done = true;
+    const orderedHosts = [
+      state.activeHost,
+      ...MATCHORA_HOSTS.filter(h => h !== state.activeHost)
+    ];
+
+    // Try top 3 mirrors directly first (fast path)
+    for (const host of orderedHosts.slice(0, 3)) {
+      try {
+        const data = await fetchJsonWithTimeout(`${host}${path}`, 4000);
         state.activeHost = host;
         populateMirrorSelect();
-        resolve(host);
-      };
+        return data;
+      } catch (_) {
+        // try next mirror
+      }
+    }
 
-      const pick = () => {
-        for (let i = 0; i < last; i++) {
-          if (ok[i] === true) return finish(MATCHORA_HOSTS[i]);
-          if (ok[i] === undefined) return;
-        }
-        finish(MATCHORA_HOSTS[last]);
-      };
+    // Try Vercel serverless proxy if deployed (bypasses ISP blocks & CORS)
+    try {
+      const data = await fetchJsonWithTimeout(
+        `/api/sports?provider=matchora&path=${encodeURIComponent(path)}`,
+        6500
+      );
+      state.useProxy = true;
+      return data;
+    } catch (_) {
+      // Proxy not deployed or failed; try remaining backup mirrors
+    }
 
-      const mark = (idx, val) => {
-        if (ok[idx] === undefined) {
-          ok[idx] = val;
-          pick();
-        }
-      };
+    for (const host of orderedHosts.slice(3)) {
+      try {
+        const data = await fetchJsonWithTimeout(`${host}${path}`, 4000);
+        state.activeHost = host;
+        populateMirrorSelect();
+        return data;
+      } catch (_) {
+        // continue
+      }
+    }
 
-      MATCHORA_HOSTS.slice(0, last).forEach((host, idx) => {
-        const timer = setTimeout(() => mark(idx, false), 4000);
-        fetch(`${host}/front-health`, { mode: "no-cors", cache: "no-store" })
-          .then(() => { clearTimeout(timer); mark(idx, true); })
-          .catch(() => { clearTimeout(timer); mark(idx, false); });
-      });
-    });
+    throw new Error("All Matchora mirrors unreachable");
+  }
 
-    return state.hostPromise;
+  async function fetchTrend8Json(path) {
+    try {
+      return await fetchJsonWithTimeout(`${TREND8_API}${path}`, 4500);
+    } catch (_) {
+      return fetchJsonWithTimeout(
+        `/api/sports?provider=trend8&path=${encodeURIComponent(`/api${path}`)}`,
+        6500
+      );
+    }
   }
 
   function populateMirrorSelect() {
@@ -155,20 +192,50 @@
     els.list.innerHTML = Array(5).fill('<div class="sp-skeleton"></div>').join("");
   }
 
-  // Fetch data for active tab
+  function mapMatchoraEvent(m, isReplay = false) {
+    const channels = Array.isArray(m.channels) ? m.channels : [];
+    const hasTwoTeams = Boolean(m.home && m.away);
+    return {
+      provider: isReplay ? "matchora-replay" : "matchora",
+      id: String(m.id),
+      home: m.home || "",
+      away: m.away || "",
+      hasTwoTeams,
+      title: hasTwoTeams ? `${m.home} vs ${m.away}` : (m.home || m.title || "Live Event"),
+      sport: (m.sport || "Sports").toLowerCase(),
+      league: m.league || m.sport || "Live Sports",
+      homeBadge: rewriteMirrorUrl(m.home_badge),
+      awayBadge: rewriteMirrorUrl(m.away_badge),
+      leagueBadge: rewriteMirrorUrl(m.league_badge),
+      kickoff: Number(m.kickoff || 0),
+      live: Boolean(m.live) || String(m.status || "").toUpperCase() === "LIVE",
+      minute: m.minute,
+      score: m.score,
+      channelCount: Number(m.channel_count || channels.length || 0),
+      channels,
+      watching: Number(m.watching || 0),
+      isReplay,
+      raw: m
+    };
+  }
+
+  // Load data for active tab
   async function loadTab(tab, silent = false) {
     state.tab = tab;
-    if (!silent) showSkeletons();
+    if (!silent) {
+      els.counter.textContent = "Loading...";
+      showSkeletons();
+    }
 
     try {
       if (tab === "trend8-live" || tab === "trend8-today") {
         const endpoint = tab === "trend8-live" ? "/matches/live" : "/matches/all-today";
-        const res = await fetch(`${TREND8_API}${endpoint}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const raw = extractList(await res.json());
+        const payload = await fetchTrend8Json(endpoint);
+        const raw = extractList(payload);
         state.items = raw.map(m => ({
           provider: "trend8",
           id: String(m.id),
+          hasTwoTeams: false,
           title: m.title || "Live Event",
           sport: (m.category || "Sports").toLowerCase(),
           league: (m.league || m.category || "Sports").toUpperCase(),
@@ -180,45 +247,32 @@
           raw: m
         }));
       } else {
-        const host = await resolveMatchoraHost();
+        const isReplay = tab === "matchora-replays";
         let endpoint = "/api/v1/live";
         if (tab === "matchora-today") endpoint = "/api/v1/schedule?watchable=1";
-        if (tab === "matchora-replays") endpoint = "/api/v1/replays";
+        if (isReplay) endpoint = "/api/v1/replays";
 
-        const res = await fetch(`${host}${endpoint}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const raw = extractList(await res.json());
-        const isReplay = tab === "matchora-replays";
+        let payload = await fetchMatchoraJson(endpoint);
+        let raw = extractList(payload);
 
-        state.items = raw.map(m => ({
-          provider: isReplay ? "matchora-replay" : "matchora",
-          id: String(m.id),
-          home: m.home || "",
-          away: m.away || "",
-          title: m.home && m.away ? `${m.home} vs ${m.away}` : (m.title || "Match"),
-          sport: (m.sport || "Sports").toLowerCase(),
-          league: m.league || m.sport || "Live Sports",
-          homeBadge: rewriteMirrorUrl(m.home_badge),
-          awayBadge: rewriteMirrorUrl(m.away_badge),
-          leagueBadge: rewriteMirrorUrl(m.league_badge),
-          kickoff: Number(m.kickoff || 0),
-          live: Boolean(m.live),
-          minute: m.minute,
-          score: m.score,
-          channelCount: Number(m.channel_count || (Array.isArray(m.channels) ? m.channels.length : 0)),
-          watching: Number(m.watching || 0),
-          isReplay,
-          raw: m
-        }));
-
-        // If Live Now is empty, automatically fall back to Today's Matches on first load
-        if (tab === "matchora-live" && state.items.length === 0 && !silent) {
+        // If Live Now has 0 matches, automatically load Today's schedule instead
+        if (tab === "matchora-live" && raw.length === 0 && !silent) {
           const todayBtn = els.tabs.querySelector('[data-sp-tab="matchora-today"]');
-          if (todayBtn) {
-            setActiveTabUI(todayBtn);
-            return loadTab("matchora-today", false);
-          }
+          if (todayBtn) setActiveTabUI(todayBtn);
+          state.tab = "matchora-today";
+          payload = await fetchMatchoraJson("/api/v1/schedule?watchable=1");
+          raw = extractList(payload);
         }
+
+        state.items = raw
+          .map(m => mapMatchoraEvent(m, isReplay))
+          .sort((a, b) => {
+            if (isReplay) return 0;
+            // Live games first, then highest watching count, then earliest kickoff
+            if (a.live !== b.live) return a.live ? -1 : 1;
+            if (a.live && b.live) return b.watching - a.watching;
+            return a.kickoff - b.kickoff;
+          });
       }
 
       updateCounter();
@@ -226,9 +280,19 @@
       renderCards();
     } catch (err) {
       console.error("[Flixivo Sports] Load error:", err);
+
+      // Auto-fallback from Matchora to Trend8 on first load if Matchora is blocked
+      if (tab === "matchora-live" && !silent) {
+        const s2Btn = els.tabs.querySelector('[data-sp-tab="trend8-today"]');
+        if (s2Btn) {
+          setActiveTabUI(s2Btn);
+          return loadTab("trend8-today", false);
+        }
+      }
+
       if (!silent) {
-        els.counter.textContent = "Feed busy";
-        els.list.innerHTML = `<div class="sp-empty">Could not load this server right now. Try switching to <strong>Server 2</strong> or click Refresh.</div>`;
+        els.counter.textContent = "Server busy";
+        els.list.innerHTML = `<div class="sp-empty">Could not reach this sports feed from your network. Switch to <strong>Server 2</strong> or click <strong>Refresh</strong>.</div>`;
       }
     }
   }
@@ -238,9 +302,9 @@
     if (state.tab === "matchora-replays") {
       els.counter.textContent = `${state.items.length} Replays`;
     } else if (liveCount > 0) {
-      els.counter.textContent = `${liveCount} Live · ${state.items.length} Total`;
+      els.counter.textContent = `${liveCount} Live · ${state.items.length} Matches`;
     } else {
-      els.counter.textContent = `${state.items.length} Matches`;
+      els.counter.textContent = `${state.items.length} Upcoming`;
     }
   }
 
@@ -251,7 +315,17 @@
       counts.set(key, (counts.get(key) || 0) + 1);
     });
 
-    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    // Keep Cricket & Soccer near the front when present
+    const priority = ["cricket", "soccer", "football", "basketball", "fighting", "ice hockey"];
+    const sorted = [...counts.entries()].sort((a, b) => {
+      const pa = priority.indexOf(a[0]);
+      const pb = priority.indexOf(b[0]);
+      if (pa !== -1 || pb !== -1) {
+        return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
+      }
+      return b[1] - a[1];
+    }).slice(0, 8);
+
     if (state.sportFilter !== "all" && !counts.has(state.sportFilter)) {
       state.sportFilter = "all";
     }
@@ -259,7 +333,7 @@
     els.chips.innerHTML = [
       `<button type="button" class="sp-chip ${state.sportFilter === "all" ? "active" : ""}" data-sport="all">All (${state.items.length})</button>`,
       ...sorted.map(([sport, cnt]) => {
-        const label = sport.charAt(0).toUpperCase() + sport.slice(1);
+        const label = sport.replace(/\b\w/g, c => c.toUpperCase());
         return `<button type="button" class="sp-chip ${state.sportFilter === sport ? "active" : ""}" data-sport="${esc(sport)}">${esc(label)} (${cnt})</button>`;
       })
     ].join("");
@@ -279,15 +353,16 @@
   }
 
   function renderCrest(src, name) {
-    if (!src) return `<div class="sp-crest">${esc(initials(name))}</div>`;
-    return `<div class="sp-crest"><img src="${esc(src)}" alt="${esc(name)}" loading="lazy" onerror="this.parentElement.textContent='${esc(initials(name))}'"></div>`;
+    const ini = initials(name);
+    if (!src) return `<div class="sp-crest">${ini}</div>`;
+    return `<div class="sp-crest"><img src="${esc(src)}" alt="${esc(name)}" loading="lazy" onerror="this.parentElement.textContent='${ini}'"></div>`;
   }
 
   function renderCards() {
     const filtered = getFilteredItems();
 
     if (!filtered.length) {
-      els.list.innerHTML = `<div class="sp-empty">No matches match your current filter. Try another tab or clear the search box.</div>`;
+      els.list.innerHTML = `<div class="sp-empty">No matches found for this filter. Try another sport chip or tab.</div>`;
       return;
     }
 
@@ -296,21 +371,27 @@
         ? `<span class="sp-status-pill replay">REPLAY</span>`
         : m.live
           ? `<span class="sp-status-pill live"><span class="sp-dot"></span> LIVE${m.minute ? ` ${esc(m.minute)}'` : ""}</span>`
-          : `<span class="sp-status-pill">${esc(m.provider === "trend8" ? formatTime(m.dateMs, true) : formatTime(m.kickoff, false))}</span>`;
+          : `<span class="sp-status-pill">${esc(m.provider === "trend8" ? formatKickoff(m.dateMs, true) : formatKickoff(m.kickoff, false))}</span>`;
 
-      if (m.provider === "trend8" || (!m.home && !m.away)) {
-        const srcCount = m.sources ? m.sources.length : m.channelCount;
+      // Single-title event card (Trend8, Darts, AEW/UFC, etc.)
+      if (!m.hasTwoTeams) {
+        const srcCount = m.provider === "trend8" ? m.sources.length : m.channelCount;
+        const footLeft = srcCount
+          ? `${srcCount} ${m.provider === "trend8" ? "stream" : "ch"}${srcCount > 1 && m.provider === "trend8" ? "s" : ""}${m.watching ? ` · ${m.watching} watching` : ""}`
+          : "HD Stream";
+
         return `
           <article class="sp-card" data-idx="${idx}">
             <div class="sp-card-top">
               <div class="sp-league-wrap">
+                ${m.leagueBadge ? `<img class="sp-league-icon" src="${esc(m.leagueBadge)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
                 <span class="sp-league-name">${esc(m.league)}</span>
               </div>
               ${statusHtml}
             </div>
             <div class="sp-event-title">${esc(m.title)}</div>
             <div class="sp-card-foot">
-              <span>${srcCount ? `${srcCount} stream${srcCount > 1 ? "s" : ""}` : "HD Stream"}</span>
+              <span>${esc(footLeft)}</span>
               <span class="sp-watch-cta">▶ Watch</span>
             </div>
           </article>
@@ -321,7 +402,7 @@
       const scoreClass = m.score ? "sp-score-box" : "sp-score-box vs";
       const infoText = m.channelCount
         ? `${m.channelCount} ch${m.watching ? ` · ${m.watching} watching` : ""}`
-        : (m.sport ? m.sport.toUpperCase() : "HD");
+        : m.sport.toUpperCase();
 
       return `
         <article class="sp-card" data-idx="${idx}" data-match-id="${esc(m.id)}">
@@ -361,7 +442,49 @@
     });
   }
 
-  // Open Modal & Load Stream
+  function renderMatchoraChannels(rawChannels, embedPath) {
+    const channels = (Array.isArray(rawChannels) ? rawChannels : [])
+      .filter(ch => !ch.dead)
+      .sort((a, b) => {
+        const playDiff = Number(Boolean(b.playing)) - Number(Boolean(a.playing));
+        if (playDiff !== 0) return playDiff;
+        return Number(b.watching || 0) - Number(a.watching || 0);
+      });
+
+    if (!channels.length) {
+      els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Auto Best Channel</button>`;
+      return;
+    }
+
+    const activeCh = state.currentModal?.activeCh || "";
+    els.channelsGrid.innerHTML = [
+      `<button type="button" class="sp-ch-btn ${!activeCh ? "active" : ""}" data-ch="">Auto Select</button>`,
+      ...channels.map(ch => `
+        <button type="button" class="sp-ch-btn ${activeCh === String(ch.id) ? "active" : ""}" data-ch="${esc(ch.id)}">
+          ${ch.playing ? `<span class="sp-ch-online" title="Active stream"></span>` : ""}
+          <span>${esc(ch.country || "📺")} ${esc(ch.name || "Channel")}</span>
+          ${ch.quality ? `<span class="sp-ch-q">${esc(ch.quality)}</span>` : ""}
+          ${ch.lang && ch.lang !== "Other" ? `<span style="opacity:0.7;">· ${esc(ch.lang)}</span>` : ""}
+        </button>
+      `)
+    ].join("");
+
+    els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const chId = btn.dataset.ch;
+        state.currentModal.activeCh = chId || null;
+        const host = els.mirrorSelect.value || state.activeHost;
+        const nextUrl = chId
+          ? `${host}${embedPath}?ch=${encodeURIComponent(chId)}`
+          : `${host}${embedPath}`;
+        state.currentModal.currentUrl = nextUrl;
+        els.iframe.src = nextUrl;
+      });
+    });
+  }
+
   async function openSportsModal(match) {
     els.modal.classList.add("open");
     document.body.style.overflow = "hidden";
@@ -369,8 +492,8 @@
     els.modalLeague.textContent = match.league || "Live Sports";
     els.modalTitle.textContent = match.title;
     els.modalBadge.style.display = match.live ? "inline-flex" : "none";
-    els.channelsGrid.innerHTML = `<span style="color:#8f99b3;font-size:12.5px;">Loading channels...</span>`;
 
+    // Server 2 (Trend8)
     if (match.provider === "trend8") {
       els.mirrorSelect.style.display = "none";
       els.channelsHeading.textContent = "Available Sources (Server 2)";
@@ -407,8 +530,9 @@
       return;
     }
 
-    // Matchora Live / Schedule / Replay
-    const host = await resolveMatchoraHost();
+    // Server 1 (Matchora)
+    const host = state.activeHost;
+    populateMirrorSelect();
     els.mirrorSelect.style.display = "inline-block";
     els.mirrorSelect.value = host;
     els.channelsHeading.textContent = match.isReplay ? "Recorded Channels" : "Broadcast Channels (Server 1)";
@@ -425,58 +549,27 @@
     };
     els.iframe.src = state.currentModal.currentUrl;
 
-    try {
-      const res = await fetch(`${host}${apiPath}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const detail = await res.json();
+    // Render channels immediately if already included in the schedule payload
+    if (match.channels && match.channels.length) {
+      renderMatchoraChannels(match.channels, embedPath);
+    } else {
+      els.channelsGrid.innerHTML = `<span style="color:#8f99b3;font-size:12.5px;">Loading channels...</span>`;
+    }
 
+    // Refresh latest live status & channels in background
+    try {
+      const detail = await fetchMatchoraJson(apiPath);
+      if (!state.currentModal || state.currentModal.id !== match.id) return;
       if (detail.home && detail.away) {
         els.modalTitle.textContent = `${detail.home} vs ${detail.away}${detail.score ? ` (${detail.score})` : ""}`;
       }
-
-      const rawChannels = Array.isArray(detail.channels) ? detail.channels : [];
-      const channels = rawChannels
-        .filter(ch => !ch.dead)
-        .sort((a, b) => {
-          const playDiff = Number(Boolean(b.playing)) - Number(Boolean(a.playing));
-          if (playDiff !== 0) return playDiff;
-          return Number(b.watching || 0) - Number(a.watching || 0);
-        });
-
-      if (!channels.length) {
-        els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Auto Best Channel</button>`;
-        return;
+      if (Array.isArray(detail.channels) && detail.channels.length) {
+        renderMatchoraChannels(detail.channels, embedPath);
       }
-
-      els.channelsGrid.innerHTML = [
-        `<button type="button" class="sp-ch-btn active" data-ch="">Auto Select</button>`,
-        ...channels.map(ch => `
-          <button type="button" class="sp-ch-btn" data-ch="${esc(ch.id)}">
-            ${ch.playing ? `<span class="sp-ch-online" title="Active stream"></span>` : ""}
-            <span>${esc(ch.country || "📺")} ${esc(ch.name || "Channel")}</span>
-            ${ch.quality ? `<span class="sp-ch-q">${esc(ch.quality)}</span>` : ""}
-            ${ch.lang && ch.lang !== "Other" ? `<span style="opacity:0.7;">· ${esc(ch.lang)}</span>` : ""}
-          </button>
-        `)
-      ].join("");
-
-      els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          const chId = btn.dataset.ch;
-          state.currentModal.activeCh = chId || null;
-          const activeHost = els.mirrorSelect.value || state.activeHost;
-          const nextUrl = chId
-            ? `${activeHost}${embedPath}?ch=${encodeURIComponent(chId)}`
-            : `${activeHost}${embedPath}`;
-          state.currentModal.currentUrl = nextUrl;
-          els.iframe.src = nextUrl;
-        });
-      });
-    } catch (err) {
-      console.error("[Flixivo Sports] Event detail error:", err);
-      els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Default Embed Active</button>`;
+    } catch (_) {
+      if (!match.channels || !match.channels.length) {
+        els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Default Embed Active</button>`;
+      }
     }
   }
 
@@ -496,7 +589,7 @@
     els.section.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // Event Listeners
+  // Event listeners
   els.tabs.addEventListener("click", e => {
     const btn = e.target.closest(".sp-tab");
     if (!btn) return;
@@ -527,13 +620,8 @@
   });
 
   els.refreshBtn.addEventListener("click", () => loadTab(state.tab, false));
-
-  els.scrollPrev.addEventListener("click", () => {
-    els.list.scrollBy({ left: -620, behavior: "smooth" });
-  });
-  els.scrollNext.addEventListener("click", () => {
-    els.list.scrollBy({ left: 620, behavior: "smooth" });
-  });
+  els.scrollPrev.addEventListener("click", () => els.list.scrollBy({ left: -620, behavior: "smooth" }));
+  els.scrollNext.addEventListener("click", () => els.list.scrollBy({ left: 620, behavior: "smooth" }));
 
   if (els.navBtn) els.navBtn.addEventListener("click", scrollToSports);
   if (els.mobileBtn) els.mobileBtn.addEventListener("click", scrollToSports);
@@ -569,13 +657,12 @@
     }
   });
 
-  // Auto-refresh every 60s (matches Trend8 cache window and keeps Matchora scores fresh)
   setInterval(() => {
     if (document.visibilityState === "visible" && state.tab !== "matchora-replays") {
       loadTab(state.tab, true);
     }
   }, 60000);
 
-  // Boot
+  populateMirrorSelect();
   loadTab("matchora-live", false);
 })();
