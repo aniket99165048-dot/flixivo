@@ -6,17 +6,17 @@
 
   // 1. Glass navbar on scroll
   if (nav) {
-    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 24);
+    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 24 || page !== "home");
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
   }
 
-  // 2. Highlight active navbar link automatically
-  document.querySelectorAll(".fx-nav-link").forEach((link) => {
+  // 2. Highlight active desktop & mobile nav links
+  document.querySelectorAll(".fx-nav-link, .mobile-nav-btn[data-fx-page]").forEach((link) => {
     link.classList.toggle("active", link.dataset.fxPage === page);
   });
 
-  // 3. Logo click always returns to Home
+  // 3. Logo click always returns to Home on sub-pages
   const logoBtn = document.getElementById("logo-btn");
   if (logoBtn && page !== "home") {
     logoBtn.addEventListener("click", () => {
@@ -42,7 +42,7 @@
     return;
   }
 
-  // 5. Auto-open the matching tab on Movies / TV / Anime / My List pages
+  // 5. Auto-open the matching catalog tab on Movies / TV / Anime / My List pages
   const tabMap = {
     movies: '#tabs-bar .tab[data-endpoint="/movie/now_playing"]',
     tv: '#tabs-bar .tab[data-endpoint="/trending/tv/week"]',
@@ -70,7 +70,6 @@
     }
   };
 
-  // Run after app.js finishes binding listeners
   window.addEventListener("load", () => {
     setTimeout(activateTargetTab, 80);
   });
