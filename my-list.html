@@ -1469,6 +1469,7 @@
           <button type="button" class="sp-tab" data-sp-tab="s1-day">7-Day Schedule</button>
           <button type="button" class="sp-tab" data-sp-tab="s2-live">Server 2 · Live</button>
           <button type="button" class="sp-tab" data-sp-tab="s2-today">Server 2 · All Today</button>
+          <button type="button" class="sp-tab" data-sp-tab="s3-hls">Server 3 · Live HD</button>
           <button type="button" class="sp-tab" data-sp-tab="replays">Replays</button>
         </div>
         <div class="sp-sport-chips" id="sp-sport-chips"></div>
@@ -1558,7 +1559,6 @@
           <button type="button" id="sp-modal-close" class="btn-danger" aria-label="Close sports player">Close</button>
         </div>
       </div>
-
       <div class="sp-player-box">
         <iframe
           id="sp-iframe"
@@ -1567,6 +1567,13 @@
           allowfullscreen
           referrerpolicy="strict-origin-when-cross-origin"
         ></iframe>
+        <video
+          id="sp-hls-video"
+          controls
+          autoplay
+          playsinline
+          style="display:none;width:100%;height:100%;background:#000;object-fit:contain;"
+        ></video>
       </div>
 
       <div class="sp-channels-wrap">
@@ -1691,6 +1698,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/community.js"></script>
   <script src="/js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
   <script src="/js/sports.js"></script>
   <script src="/js/page-init.js"></script>
 </body>
