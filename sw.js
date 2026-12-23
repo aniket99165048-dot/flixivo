@@ -1,4 +1,4 @@
-const CACHE_NAME = "flixivo-shell-v8";
+const CACHE_NAME = "flixivo-shell-v9";
 const SHELL_FILES = ["/", "/index.html", "/css/style.css", "/js/app.js", "/manifest.json"];
 
 self.addEventListener("install", (event) => {

@@ -1035,6 +1035,148 @@
       white-space: nowrap;
     }
 
+  
+    /* ======================================================
+       MOBILE RESPONSIVE FIX: NAVBAR + HERO BACKDROP (NO OVERLAP)
+    ====================================================== */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 720px) {
+      .fx-navbar {
+        padding: 10px 12px 10px;
+        background: rgba(8, 9, 14, 0.94);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .fx-nav-inner {
+        flex-wrap: wrap;
+        row-gap: 8px;
+        column-gap: 8px;
+      }
+      .fx-brand {
+        order: 1;
+      }
+      .fx-logo-text {
+        font-size: 16px;
+        letter-spacing: 0.05em;
+      }
+      /* Keep action buttons compact on row 1 and move search to clean full-width row 2 */
+      .fx-nav-right {
+        display: contents;
+      }
+      .fx-search-wrap,
+      .fx-search-wrap:focus-within {
+        order: 3;
+        width: 100%;
+        flex: 0 0 100%;
+      }
+      .fx-search-box {
+        height: 36px;
+        width: 100%;
+      }
+      .install-btn,
+      .fx-auth-btn {
+        order: 2;
+        height: 32px;
+        padding: 0 11px;
+        font-size: 12px;
+      }
+      .fx-tg-btn {
+        order: 2;
+        width: 32px;
+        height: 32px;
+      }
+      #install-btn {
+        margin-left: auto;
+      }
+      /* If Install button is hidden, push Sign In to the right */
+      .fx-brand {
+        margin-right: auto;
+      }
+      #install-btn {
+        margin-left: 0;
+      }
+      .fx-action-btn {
+        display: none !important;
+      }
+
+      /* Hero section: clear the 2-row fixed navbar & frame backdrop image cleanly */
+      #hero-section.hero {
+        margin-top: 98px !important;
+        padding-top: 175px !important;
+        padding-bottom: 24px !important;
+        min-height: auto !important;
+        height: auto !important;
+        display: flex !important;
+        align-items: flex-end !important;
+        position: relative !important;
+        overflow: hidden !important;
+      }
+      #hero-section .hero-bg {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: auto !important;
+        height: 290px !important;
+        background-size: cover !important;
+        background-position: center top !important;
+        background-repeat: no-repeat !important;
+        transform: none !important;
+      }
+      #hero-section .hero-overlay {
+        background: linear-gradient(
+          180deg,
+          rgba(8, 9, 14, 0.08) 0%,
+          rgba(8, 9, 14, 0.45) 38%,
+          rgba(8, 9, 14, 0.94) 64%,
+          #08090e 100%
+        ) !important;
+      }
+      #hero-section .hero-content {
+        position: relative !important;
+        z-index: 2 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      #hero-section .hero-badge {
+        margin-bottom: 8px !important;
+        font-size: 11px !important;
+      }
+      #hero-section .hero-title {
+        font-size: clamp(23px, 6.8vw, 32px) !important;
+        line-height: 1.15 !important;
+        margin-bottom: 8px !important;
+      }
+      #hero-section .hero-overview {
+        font-size: 13px !important;
+        line-height: 1.45 !important;
+        -webkit-line-clamp: 3 !important;
+      }
+      #hero-section .hero-actions {
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+      }
+      #hero-section .hero-actions .btn-primary,
+      #hero-section .hero-actions .btn-glass {
+        padding: 9px 14px !important;
+        font-size: 13px !important;
+      }
+
+      /* Sub-pages clear the 2-row mobile navbar */
+      body[data-page="movies"] main.container,
+      body[data-page="tv"] main.container,
+      body[data-page="anime"] main.container,
+      body[data-page="my-list"] main.container,
+      body[data-page="sports"] main.container {
+        padding-top: 108px !important;
+      }
+    }
+
   </style>
 
   <!-- Google Site Name Structured Data -->
