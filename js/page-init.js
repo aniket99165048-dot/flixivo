@@ -6,7 +6,8 @@
 
   // 1. Glass navbar on scroll
   if (nav) {
-    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 24 || page !== "home");
+    const isWatchRoute = /^\/(movie|tv)\//.test(location.pathname);
+    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 24 || page !== "home" || isWatchRoute);
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
   }

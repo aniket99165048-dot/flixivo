@@ -986,6 +986,32 @@
       }
     }
 
+  
+    /* ======================================================
+       PLAYER SECTION TOP CLEARANCE (FIXES DESKTOP & MOBILE OVERLAP)
+    ====================================================== */
+    #player-section.player-section {
+      padding-top: 86px !important;
+      scroll-margin-top: 0 !important;
+    }
+    body[data-page="movies"] #player-section.player-section,
+    body[data-page="tv"] #player-section.player-section,
+    body[data-page="anime"] #player-section.player-section,
+    body[data-page="my-list"] #player-section.player-section {
+      margin-top: -84px !important;
+    }
+    @media (max-width: 720px) {
+      #player-section.player-section {
+        padding-top: 112px !important;
+      }
+      body[data-page="movies"] #player-section.player-section,
+      body[data-page="tv"] #player-section.player-section,
+      body[data-page="anime"] #player-section.player-section,
+      body[data-page="my-list"] #player-section.player-section {
+        margin-top: -108px !important;
+      }
+    }
+
   </style>
 
   <!-- Vercel Web Analytics -->
