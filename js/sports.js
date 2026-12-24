@@ -172,7 +172,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+      const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return JSON.parse(await res.text());
     } finally {
@@ -182,7 +182,7 @@
 
   async function fetchS1Json(path) {
     if (state.useS1Proxy) {
-      return fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 7000);
+      return fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}`, 7000);
     }
 
     const ordered = [state.activeS1Host, ...S1_HOSTS.filter((h) => h !== state.activeS1Host)];
@@ -196,7 +196,7 @@
     }
 
     try {
-      const data = await fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 6500);
+      const data = await fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}`, 6500);
       state.useS1Proxy = true;
       return data;
     } catch (_) {}
@@ -208,7 +208,7 @@
     try {
       return await fetchJsonWithTimeout(`${S2_API}${path}`, 4800);
     } catch (_) {
-      return fetchJsonWithTimeout(`/api/sports?s=2&path=${encodeURIComponent(`/api${path}`)}&_t=${Date.now()}`, 6500);
+      return fetchJsonWithTimeout(`/api/sports?s=2&path=${encodeURIComponent(`/api${path}`)}`, 6500);
     }
   }
 
@@ -348,15 +348,6 @@
       updateCounter();
       buildSportChips();
       renderCards();
-
-      if (state.currentModal) {
-        const liveMatch = state.items.find((i) => String(i.id) === String(state.currentModal.id));
-        if (liveMatch && liveMatch.home && liveMatch.away) {
-          const minTag = liveMatch.minute ? ` · ${liveMatch.minute}'` : "";
-          const scoreTag = liveMatch.score ? ` (${liveMatch.score})` : "";
-          els.modalTitle.textContent = `${liveMatch.home} vs ${liveMatch.away}${scoreTag}${minTag}`;
-        }
-      }
     } catch (_) {
       if (tab === "s1-live" && !silent) {
         const s2Btn = els.tabs.querySelector('[data-sp-tab="s2-today"]');
@@ -573,9 +564,9 @@
     els.modal.classList.add("open");
     document.body.style.overflow = "hidden";
 
-    // Keep iframe unsandboxed so the embed player loads without blocking
-    els.iframe.removeAttribute("sandbox");
-    els.iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    // Block popup/top-level redirects silently while preserving playback & fullscreen
+    els.iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-presentation");
+    els.iframe.referrerPolicy = "no-referrer";
     els.iframe.allow = "autoplay; fullscreen; picture-in-picture";
     els.iframe.allowFullscreen = true;
 
@@ -791,7 +782,7 @@
     if (document.visibilityState === "visible" && state.tab !== "replays") {
       loadTab(state.tab, true);
     }
-  }, 15000);
+  }, 60000);
 
   // Restore saved tab UI & re-open match immediately on refresh
   populateMirrorSelect();

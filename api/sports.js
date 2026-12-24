@@ -12,8 +12,7 @@ export default async function handler(req, res) {
 
   const headers = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    Accept: "application/json",
-    "Cache-Control": "no-cache"
+    Accept: "application/json"
   };
 
   const targets =
@@ -25,14 +24,14 @@ export default async function handler(req, res) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 5500);
-      const upstream = await fetch(url, { headers, signal: controller.signal, cache: "no-store" });
+      const upstream = await fetch(url, { headers, signal: controller.signal });
       clearTimeout(timer);
 
       if (!upstream.ok) continue;
       const data = await upstream.json();
 
       res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      res.setHeader("Cache-Control", "public, s-maxage=25, stale-while-revalidate=60");
       return res.status(200).json(data);
     } catch (_) {}
   }
