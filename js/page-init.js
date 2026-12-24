@@ -4,24 +4,6 @@
   const page = document.body.dataset.page || "home";
   const nav = document.getElementById("fx-navbar");
 
-  // 0. Quietly discourage casual source inspection shortcuts (without breaking inputs)
-  document.addEventListener("contextmenu", (e) => {
-    if (!e.target.closest("input, textarea, select")) {
-      e.preventDefault();
-    }
-  });
-  document.addEventListener("keydown", (e) => {
-    const key = (e.key || "").toUpperCase();
-    const ctrlOrMeta = e.ctrlKey || e.metaKey;
-    if (
-      e.key === "F12" ||
-      (ctrlOrMeta && key === "U") ||
-      (ctrlOrMeta && e.shiftKey && (key === "I" || key === "J" || key === "C"))
-    ) {
-      e.preventDefault();
-    }
-  });
-
   // 1. Glass navbar on scroll
   const isWatchRoute = /^\/(movie|tv)\//.test(location.pathname);
   const syncNavbar = () => {
