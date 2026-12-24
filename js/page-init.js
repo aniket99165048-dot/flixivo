@@ -4,6 +4,24 @@
   const page = document.body.dataset.page || "home";
   const nav = document.getElementById("fx-navbar");
 
+  // 0. Quietly discourage casual source inspection shortcuts (without breaking inputs)
+  document.addEventListener("contextmenu", (e) => {
+    if (!e.target.closest("input, textarea, select")) {
+      e.preventDefault();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    const key = (e.key || "").toUpperCase();
+    const ctrlOrMeta = e.ctrlKey || e.metaKey;
+    if (
+      e.key === "F12" ||
+      (ctrlOrMeta && key === "U") ||
+      (ctrlOrMeta && e.shiftKey && (key === "I" || key === "J" || key === "C"))
+    ) {
+      e.preventDefault();
+    }
+  });
+
   // 1. Glass navbar on scroll
   const isWatchRoute = /^\/(movie|tv)\//.test(location.pathname);
   const syncNavbar = () => {
@@ -106,4 +124,38 @@
   window.addEventListener("load", () => {
     setTimeout(activateTargetTab, 80);
   });
+
+  // 7. Show closable Telegram Backup Domain Popup once per browser session
+  const tgPopup = document.getElementById("fx-tg-popup");
+  if (tgPopup) {
+    const TG_KEY = "fx_tg_backup_seen_v1";
+    const closeTgPopup = () => {
+      tgPopup.classList.remove("open");
+      try { sessionStorage.setItem(TG_KEY, "1"); } catch (_) {}
+    };
+
+    const btnClose = document.getElementById("fx-tg-close");
+    const btnLater = document.getElementById("fx-tg-later");
+    const btnJoin = document.getElementById("fx-tg-join-btn");
+
+    if (btnClose) btnClose.addEventListener("click", closeTgPopup);
+    if (btnLater) btnLater.addEventListener("click", closeTgPopup);
+    if (btnJoin) btnJoin.addEventListener("click", closeTgPopup);
+    tgPopup.addEventListener("click", (e) => {
+      if (e.target === tgPopup) closeTgPopup();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && tgPopup.classList.contains("open")) {
+        closeTgPopup();
+      }
+    });
+
+    let alreadySeen = false;
+    try { alreadySeen = sessionStorage.getItem(TG_KEY) === "1"; } catch (_) {}
+    if (!alreadySeen) {
+      setTimeout(() => {
+        tgPopup.classList.add("open");
+      }, 650);
+    }
+  }
 })();
