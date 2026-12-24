@@ -920,7 +920,7 @@
         padding-bottom: 24px !important;
         min-height: auto !important;
         height: auto !important;
-        display: flex !important;
+        display: flex;
         align-items: flex-end !important;
         position: relative !important;
         overflow: hidden !important;
@@ -984,6 +984,37 @@
       body[data-page="sports"] main.container {
         padding-top: 108px !important;
       }
+    }
+
+  
+    /* ======================================================
+       PLAYER SECTION TOP CLEARANCE (FIXES DESKTOP & MOBILE OVERLAP)
+    ====================================================== */
+    #player-section.player-section {
+      padding-top: 86px !important;
+      scroll-margin-top: 0 !important;
+    }
+    body[data-page="movies"] #player-section.player-section,
+    body[data-page="tv"] #player-section.player-section,
+    body[data-page="anime"] #player-section.player-section,
+    body[data-page="my-list"] #player-section.player-section {
+      margin-top: -84px !important;
+    }
+    @media (max-width: 720px) {
+      #player-section.player-section {
+        padding-top: 112px !important;
+      }
+      body[data-page="movies"] #player-section.player-section,
+      body[data-page="tv"] #player-section.player-section,
+      body[data-page="anime"] #player-section.player-section,
+      body[data-page="my-list"] #player-section.player-section {
+        margin-top: -108px !important;
+      }
+    }
+
+  
+    body.fx-player-open #hero-section {
+      display: none !important;
     }
 
   </style>

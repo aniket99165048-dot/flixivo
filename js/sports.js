@@ -14,7 +14,16 @@
     "https://r4.zocatuc.cyou",
     "https://r5.zocatuc.cyou"
   ];
-  const S2_API = "https://trendy448.st/api";
+  const S2_HOSTS = [
+    "https://trendy448.st",
+    "https://streamed.pk",
+    "https://streamed.st"
+  ];
+
+  const CACHE_PREFIX = "fx_sp_fast_v18:";
+  const LIVE_TTL_MS = 90 * 1000;       // 90s instant cache for live tabs
+  const SCHED_TTL_MS = 10 * 60 * 1000; // 10m instant cache for 7-day calendar & replays
+  const memCache = new Map();
 
   function pad2(n) {
     return (n < 10 ? "0" : "") + n;
@@ -24,7 +33,6 @@
     return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
   }
 
-  // Generate 7-day rolling calendar starting from Today
   function getNext7Days() {
     const days = [];
     const base = new Date();
@@ -40,17 +48,19 @@
   }
 
   const CALENDAR_DAYS = getNext7Days();
+  const TODAY_YMD = CALENDAR_DAYS[0].ymd;
 
   const state = {
     activeS1Host: S1_HOSTS[0],
-    useS1Proxy: false,
+    activeS2Host: S2_HOSTS[0],
     tab: "s1-live",
-    selectedDate: CALENDAR_DAYS[0].ymd,
+    selectedDate: TODAY_YMD,
     sportFilter: "all",
     searchQuery: "",
     gridMode: false,
     items: [],
-    currentModal: null
+    currentModal: null,
+    requestSeq: 0
   };
 
   const els = {
@@ -151,57 +161,113 @@
     }
   }
 
-  async function fetchJsonWithTimeout(url, timeoutMs = 5500) {
+  function readCache(key, allowStale = false) {
+    const now = Date.now();
+    const mem = memCache.get(key);
+    if (mem && (allowStale || now - mem.ts < mem.ttl)) {
+      return mem.items;
+    }
+    try {
+      const raw = localStorage.getItem(CACHE_PREFIX + key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.items)) return null;
+      if (allowStale || now - parsed.ts < parsed.ttl) {
+        memCache.set(key, parsed);
+        return parsed.items;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function writeCache(key, items, ttl) {
+    if (!Array.isArray(items) || !items.length) return;
+    const entry = { ts: Date.now(), ttl, items };
+    memCache.set(key, entry);
+    try {
+      localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(entry));
+    } catch (_) {}
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return JSON.parse(await res.text());
+      const text = await res.text();
+      return { data: JSON.parse(text), hostHeader: res.headers.get("X-Sports-Host") || "" };
     } finally {
       clearTimeout(timer);
     }
   }
 
-  async function fetchS1Json(path) {
-    if (state.useS1Proxy) {
-      return fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}`, 7000);
+  function raceAll(promises) {
+    if (typeof Promise.any === "function") {
+      return Promise.any(promises);
     }
-
-    const ordered = [state.activeS1Host, ...S1_HOSTS.filter((h) => h !== state.activeS1Host)];
-    for (const host of ordered.slice(0, 3)) {
-      try {
-        const data = await fetchJsonWithTimeout(`${host}${path}`, 4200);
-        state.activeS1Host = host;
-        populateMirrorSelect();
-        return data;
-      } catch (_) {}
-    }
-
-    try {
-      const data = await fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}`, 6500);
-      state.useS1Proxy = true;
-      return data;
-    } catch (_) {}
-
-    for (const host of ordered.slice(3)) {
-      try {
-        const data = await fetchJsonWithTimeout(`${host}${path}`, 4000);
-        state.activeS1Host = host;
-        populateMirrorSelect();
-        return data;
-      } catch (_) {}
-    }
-
-    throw new Error("Server 1 unreachable");
+    return new Promise((resolve, reject) => {
+      let failed = 0;
+      const total = promises.length;
+      if (!total) return reject(new Error("Empty race"));
+      promises.forEach((p) => {
+        Promise.resolve(p).then(resolve, () => {
+          failed += 1;
+          if (failed === total) reject(new Error("All failed"));
+        });
+      });
+    });
   }
 
-  async function fetchS2Json(path) {
+  // Parallel race: direct top mirrors + Vercel parallel proxy race at the SAME time -> sub-second loads
+  async function fetchS1Json(path) {
+    const ordered = [state.activeS1Host, ...S1_HOSTS.filter((h) => h !== state.activeS1Host)];
+    const fastDirect = ordered.slice(0, 4).map((host) =>
+      fetchJsonWithTimeout(`${host}${path}`, 4000).then(({ data }) => ({ host, data }))
+    );
+    const proxyCall = fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}`, 5500)
+      .then(({ data, hostHeader }) => ({
+        host: S1_HOSTS.includes(hostHeader) ? hostHeader : state.activeS1Host,
+        data
+      }));
+
     try {
-      return await fetchJsonWithTimeout(`${S2_API}${path}`, 4800);
+      const winner = await raceAll([...fastDirect, proxyCall]);
+      if (winner.host && S1_HOSTS.includes(winner.host)) {
+        state.activeS1Host = winner.host;
+        populateMirrorSelect();
+      }
+      return winner.data;
     } catch (_) {
-      return fetchJsonWithTimeout(`/api/sports?s=2&path=${encodeURIComponent(`/api${path}`)}`, 6500);
+      // Second wave: remaining backup mirrors in parallel
+      const secondWave = ordered.slice(4).map((host) =>
+        fetchJsonWithTimeout(`${host}${path}`, 4200).then(({ data }) => ({ host, data }))
+      );
+      const winner = await raceAll(secondWave);
+      state.activeS1Host = winner.host;
+      populateMirrorSelect();
+      return winner.data;
     }
+  }
+
+  // Parallel race across Server 2 mirrors (trendy448 + streamed.pk + proxy)
+  async function fetchS2Json(apiPath) {
+    const fullPath = apiPath.startsWith("/api/") ? apiPath : `/api${apiPath}`;
+    const ordered = [state.activeS2Host, ...S2_HOSTS.filter((h) => h !== state.activeS2Host)];
+    const directCalls = ordered.map((host) =>
+      fetchJsonWithTimeout(`${host}${fullPath}`, 4000).then(({ data }) => ({ host, data }))
+    );
+    const proxyCall = fetchJsonWithTimeout(`/api/sports?s=2&path=${encodeURIComponent(fullPath)}`, 5500)
+      .then(({ data, hostHeader }) => ({
+        host: S2_HOSTS.includes(hostHeader) ? hostHeader : state.activeS2Host,
+        data
+      }));
+
+    const winner = await raceAll([...directCalls, proxyCall]);
+    if (winner.host && S2_HOSTS.includes(winner.host)) {
+      state.activeS2Host = winner.host;
+    }
+    return winner.data;
   }
 
   function populateMirrorSelect() {
@@ -255,88 +321,199 @@
     };
   }
 
+  function mapS2Event(m, isLiveOnly = false) {
+    const teams = m.teams && typeof m.teams === "object" ? m.teams : null;
+    const home = teams?.home?.name || "";
+    const away = teams?.away?.name || "";
+    const hasTwoTeams = Boolean(home && away);
+    const kickoffMs = toMs(m.date || 0);
+    const badgeUrl = (b) => {
+      if (!b) return "";
+      if (String(b).startsWith("http")) return b;
+      return `${state.activeS2Host}/api/images/badge/${encodeURIComponent(b)}.webp`;
+    };
+
+    return {
+      provider: "s2",
+      id: String(m.id),
+      home,
+      away,
+      hasTwoTeams,
+      title: m.title || (hasTwoTeams ? `${home} vs ${away}` : "Live Event"),
+      sport: (m.category || "sports").toLowerCase(),
+      league: (m.league || m.category || "Sports").toUpperCase(),
+      homeBadge: badgeUrl(teams?.home?.badge),
+      awayBadge: badgeUrl(teams?.away?.badge),
+      leagueBadge: "",
+      kickoffMs,
+      live: isLiveOnly || (kickoffMs > 0 && Date.now() >= kickoffMs && Date.now() - kickoffMs < 4 * 3600 * 1000),
+      minute: "",
+      score: "",
+      sources: Array.isArray(m.sources) ? m.sources : [],
+      watchUrl: m.watch_url || m.embed_url || "",
+      isReplay: false
+    };
+  }
+
+  async function fetchTabItems(tab, dateYmd) {
+    if (tab === "s2-live" || tab === "s2-today") {
+      let endpoint = tab === "s2-live" ? "/matches/live" : "/matches/all-today";
+      let payload = await fetchS2Json(endpoint);
+      let raw = extractList(payload);
+      let isLiveOnly = tab === "s2-live";
+
+      if (tab === "s2-live" && raw.length === 0) {
+        payload = await fetchS2Json("/matches/all-today");
+        raw = extractList(payload);
+        isLiveOnly = false;
+      }
+
+      return raw
+        .map((m) => mapS2Event(m, isLiveOnly))
+        .sort((a, b) => {
+          if (a.live !== b.live) return a.live ? -1 : 1;
+          return a.kickoffMs - b.kickoffMs;
+        });
+    }
+
+    const isReplay = tab === "replays";
+    if (tab === "s1-day") {
+      // Future dates may not have watchable streams yet — fetch full day schedule without watchable=1 if needed
+      const isToday = dateYmd === TODAY_YMD;
+      let raw = [];
+      if (isToday) {
+        try {
+          raw = extractList(await fetchS1Json(`/api/v1/schedule?date=${encodeURIComponent(dateYmd)}&watchable=1`));
+        } catch (_) {}
+      }
+      if (!raw.length) {
+        raw = extractList(await fetchS1Json(`/api/v1/schedule?date=${encodeURIComponent(dateYmd)}`));
+      }
+      return raw
+        .map((m) => mapS1Event(m, false))
+        .sort((a, b) => {
+          if (a.live !== b.live) return a.live ? -1 : 1;
+          return a.kickoffMs - b.kickoffMs;
+        });
+    }
+
+    const endpoint = isReplay ? "/api/v1/replays" : "/api/v1/live";
+    let raw = extractList(await fetchS1Json(endpoint));
+
+    return raw
+      .map((m) => mapS1Event(m, isReplay))
+      .sort((a, b) => {
+        if (isReplay) return 0;
+        if (a.live !== b.live) return a.live ? -1 : 1;
+        if (a.live && b.live) return b.watching - a.watching;
+        return a.kickoffMs - b.kickoffMs;
+      });
+  }
+
   async function loadTab(tab, silent = false) {
+    const mySeq = ++state.requestSeq;
     state.tab = tab;
     renderCalendarStrip();
-    if (!silent) {
+
+    const cacheKey = tab === "s1-day" ? `s1-day:${state.selectedDate}` : tab;
+    const ttl = tab === "s1-live" || tab === "s2-live" ? LIVE_TTL_MS : SCHED_TTL_MS;
+
+    // Instant paint from cache if available so switching tabs feels instantaneous
+    const cached = readCache(cacheKey, false);
+    if (cached && cached.length && !silent) {
+      state.items = cached;
+      updateCounter();
+      buildSportChips();
+      renderCards();
+    } else if (!silent) {
       els.counter.textContent = "Loading...";
       showSkeletons();
     }
 
     try {
-      if (tab === "s2-live" || tab === "s2-today") {
-        let endpoint = tab === "s2-live" ? "/matches/live" : "/matches/all-today";
-        let payload = await fetchS2Json(endpoint);
-        let raw = extractList(payload);
-        let isLiveOnly = tab === "s2-live";
+      let items = await fetchTabItems(tab, state.selectedDate);
+      if (mySeq !== state.requestSeq) return; // Ignore stale response from older tab click
 
-        // If Server 2 Live has 0 live games right now, auto-show today's matches
-        if (tab === "s2-live" && raw.length === 0) {
-          payload = await fetchS2Json("/matches/all-today");
-          raw = extractList(payload);
-          isLiveOnly = false;
-        }
-
-        state.items = raw.map((m) => ({
-          provider: "s2",
-          id: String(m.id),
-          hasTwoTeams: false,
-          title: m.title || "Live Event",
-          sport: (m.category || "sports").toLowerCase(),
-          league: (m.league || m.category || "Sports").toUpperCase(),
-          kickoffMs: toMs(m.date || 0),
-          live: isLiveOnly || (m.date && Date.now() >= Number(m.date)),
-          sources: Array.isArray(m.sources) ? m.sources : [],
-          watchUrl: m.watch_url || m.embed_url || "",
-          isReplay: false
-        }));
-      } else {
-        const isReplay = tab === "replays";
-        let endpoint = "/api/v1/live";
-        if (tab === "s1-day") {
-          endpoint = `/api/v1/schedule?date=${encodeURIComponent(state.selectedDate)}&watchable=1`;
-        }
-        if (isReplay) endpoint = "/api/v1/replays";
-
-        let payload = await fetchS1Json(endpoint);
-        let raw = extractList(payload);
-
-        // If Live Now is empty, automatically load Today's 7-day schedule
-        if (tab === "s1-live" && raw.length === 0 && !silent) {
-          const dayBtn = els.tabs.querySelector('[data-sp-tab="s1-day"]');
-          if (dayBtn) setActiveTabUI(dayBtn);
-          state.tab = "s1-day";
-          state.selectedDate = CALENDAR_DAYS[0].ymd;
-          renderCalendarStrip();
-          payload = await fetchS1Json(`/api/v1/schedule?date=${encodeURIComponent(state.selectedDate)}&watchable=1`);
-          raw = extractList(payload);
-        }
-
-        state.items = raw
-          .map((m) => mapS1Event(m, isReplay))
-          .sort((a, b) => {
-            if (isReplay) return 0;
-            if (a.live !== b.live) return a.live ? -1 : 1;
-            if (a.live && b.live) return b.watching - a.watching;
-            return a.kickoffMs - b.kickoffMs;
-          });
+      // If Live Now is empty right now, seamlessly show Today's schedule (or Server 2 Today)
+      if (tab === "s1-live" && items.length === 0 && !silent) {
+        try {
+          const todayItems = await fetchTabItems("s1-day", TODAY_YMD);
+          if (mySeq !== state.requestSeq) return;
+          if (todayItems.length) {
+            const dayBtn = els.tabs.querySelector('[data-sp-tab="s1-day"]');
+            if (dayBtn) setActiveTabUI(dayBtn);
+            state.tab = "s1-day";
+            state.selectedDate = TODAY_YMD;
+            renderCalendarStrip();
+            items = todayItems;
+            writeCache(`s1-day:${TODAY_YMD}`, items, SCHED_TTL_MS);
+          }
+        } catch (_) {}
       }
 
+      if (items.length) {
+        writeCache(cacheKey, items, ttl);
+      }
+      state.items = items;
       updateCounter();
       buildSportChips();
       renderCards();
     } catch (_) {
-      if (tab === "s1-live" && !silent) {
-        const s2Btn = els.tabs.querySelector('[data-sp-tab="s2-today"]');
-        if (s2Btn) {
-          setActiveTabUI(s2Btn);
-          return loadTab("s2-today", false);
-        }
-      }
+      if (mySeq !== state.requestSeq) return; // Ignore stale error from older tab click
 
+      // Silent cross-server fallback so user gets working matches instead of an error screen
       if (!silent) {
-        els.counter.textContent = "Server busy";
-        els.list.innerHTML = `<div class="sp-empty">Could not load this server right now. Switch tabs or pick another day above.</div>`;
+        if (tab === "s1-live" || (tab === "s1-day" && state.selectedDate === TODAY_YMD)) {
+          try {
+            const fallbackItems = await fetchTabItems("s2-today", TODAY_YMD);
+            if (mySeq !== state.requestSeq) return;
+            if (fallbackItems.length) {
+              const s2Btn = els.tabs.querySelector('[data-sp-tab="s2-today"]');
+              if (s2Btn) setActiveTabUI(s2Btn);
+              state.tab = "s2-today";
+              renderCalendarStrip();
+              writeCache("s2-today", fallbackItems, SCHED_TTL_MS);
+              state.items = fallbackItems;
+              updateCounter();
+              buildSportChips();
+              renderCards();
+              return;
+            }
+          } catch (_) {}
+        } else if (tab === "s2-live" || tab === "s2-today") {
+          try {
+            const fallbackItems = await fetchTabItems("s1-live", TODAY_YMD);
+            if (mySeq !== state.requestSeq) return;
+            if (fallbackItems.length) {
+              const s1Btn = els.tabs.querySelector('[data-sp-tab="s1-live"]');
+              if (s1Btn) setActiveTabUI(s1Btn);
+              state.tab = "s1-live";
+              renderCalendarStrip();
+              writeCache("s1-live", fallbackItems, LIVE_TTL_MS);
+              state.items = fallbackItems;
+              updateCounter();
+              buildSportChips();
+              renderCards();
+              return;
+            }
+          } catch (_) {}
+        }
+
+        // Last resort: use stale cache if we ever loaded this tab before
+        const stale = readCache(cacheKey, true);
+        if (stale && stale.length) {
+          state.items = stale;
+          updateCounter();
+          buildSportChips();
+          renderCards();
+          return;
+        }
+
+        // Clean empty state and reset stale chips
+        state.items = [];
+        updateCounter();
+        buildSportChips();
+        els.list.innerHTML = `<div class="sp-empty">No matches available for this date right now. Try <strong>Live Now</strong>, <strong>Today</strong>, or click <strong>Refresh</strong>.</div>`;
       }
     }
   }
@@ -380,7 +557,7 @@
     els.chips.innerHTML = [
       `<button type="button" class="sp-chip ${state.sportFilter === "all" ? "active" : ""}" data-sport="all">All (${state.items.length})</button>`,
       ...sorted.map(([sport, cnt]) => {
-        const label = sport.replace(/\b\w/g, (c) => c.toUpperCase());
+        const label = sport.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
         return `<button type="button" class="sp-chip ${state.sportFilter === sport ? "active" : ""}" data-sport="${esc(sport)}">${esc(label)} (${cnt})</button>`;
       })
     ].join("");
@@ -448,9 +625,11 @@
 
         const scoreText = m.score ? esc(m.score) : "VS";
         const scoreClass = m.score ? "sp-score-box" : "sp-score-box vs";
-        const infoText = m.channelCount
-          ? `${m.channelCount} ch${m.watching ? ` · ${m.watching} watching` : ""}`
-          : m.sport.toUpperCase();
+        const infoText = m.provider === "s2"
+          ? `${(m.sources || []).length || 1} stream${(m.sources || []).length > 1 ? "s" : ""}`
+          : m.channelCount
+            ? `${m.channelCount} ch${m.watching ? ` · ${m.watching} watching` : ""}`
+            : m.sport.toUpperCase();
 
         return `
           <article class="sp-card" data-idx="${idx}" data-match-id="${esc(m.id)}">
@@ -536,41 +715,110 @@
     });
   }
 
+  async function resolveS2Streams(sources) {
+    const resolved = [];
+    const checks = (sources || []).slice(0, 6).map(async (s) => {
+      if (!s || !s.source || !s.id) return;
+      try {
+        const list = await fetchS2Json(`/streams/${encodeURIComponent(s.source)}/${encodeURIComponent(s.id)}`);
+        if (Array.isArray(list)) {
+          list.forEach((st) => {
+            if (st && st.embedUrl) {
+              resolved.push({
+                embedUrl: st.embedUrl,
+                hd: Boolean(st.hd),
+                language: st.language || "",
+                streamNo: st.streamNo || 1
+              });
+            }
+          });
+        }
+      } catch (_) {}
+    });
+    await Promise.all(checks);
+    return resolved;
+  }
+
   async function openSportsModal(match) {
     els.modal.classList.add("open");
     document.body.style.overflow = "hidden";
 
     els.iframe.removeAttribute("sandbox");
     els.iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    els.iframe.allow = "autoplay; fullscreen; picture-in-picture";
+    els.iframe.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
     els.iframe.allowFullscreen = true;
 
     els.modalLeague.textContent = match.league || "Live Sports";
     els.modalTitle.textContent = match.title;
     els.modalBadge.style.display = match.live ? "inline-flex" : "none";
 
-    // Server 2
+    // Server 2 (supports both trendy448 watch_url and streamed.pk /api/streams embedUrl)
     if (match.provider === "s2") {
       els.mirrorSelect.style.display = "none";
       els.channelsHeading.textContent = "Available Streams";
-      const baseWatchUrl = match.watchUrl;
-      state.currentModal = { provider: "s2", match, currentUrl: baseWatchUrl };
-      els.iframe.src = baseWatchUrl;
-
+      const baseWatchUrl = match.watchUrl || "";
       const sources = match.sources || [];
-      if (!sources.length) {
-        els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Default Stream</button>`;
+
+      if (baseWatchUrl) {
+        state.currentModal = { provider: "s2", id: match.id, match, currentUrl: baseWatchUrl };
+        els.iframe.src = baseWatchUrl;
+
+        if (!sources.length) {
+          els.channelsGrid.innerHTML = `<button type="button" class="sp-ch-btn active">Default Stream</button>`;
+          return;
+        }
+
+        els.channelsGrid.innerHTML = sources
+          .map(
+            (s, i) => `
+          <button type="button" class="sp-ch-btn ${i === 0 ? "active" : ""}" data-src-idx="${i}">
+            <span class="sp-ch-online"></span>
+            <span>Stream ${i + 1}</span>
+            ${s.hd ? `<span class="sp-ch-q">HD</span>` : ""}
+            ${s.language ? `<span style="opacity:0.75;">· ${esc(s.language)}</span>` : ""}
+          </button>
+        `
+          )
+          .join("");
+
+        els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            const s = sources[Number(btn.dataset.srcIdx)];
+            const sep = baseWatchUrl.includes("?") ? "&" : "?";
+            const nextUrl = `${baseWatchUrl}${sep}source=${encodeURIComponent(s.source)}&stream=${encodeURIComponent(s.streamNo || 1)}`;
+            state.currentModal.currentUrl = nextUrl;
+            els.iframe.src = nextUrl;
+          });
+        });
         return;
       }
 
-      els.channelsGrid.innerHTML = sources
+      // Resolve embedUrls via /api/streams/{source}/{id}
+      state.currentModal = { provider: "s2", id: match.id, match, currentUrl: "" };
+      els.iframe.src = "";
+      els.channelsGrid.innerHTML = `<span style="color:#8f99b3;font-size:12.5px;">Loading live streams...</span>`;
+
+      const streams = await resolveS2Streams(sources);
+      if (!state.currentModal || state.currentModal.id !== match.id) return;
+
+      if (!streams.length) {
+        els.channelsGrid.innerHTML = `<span style="color:#fca5a5;font-size:12.5px;">Stream will open closer to kick-off.</span>`;
+        return;
+      }
+
+      state.currentModal.currentUrl = streams[0].embedUrl;
+      els.iframe.src = streams[0].embedUrl;
+
+      els.channelsGrid.innerHTML = streams
         .map(
-          (s, i) => `
-        <button type="button" class="sp-ch-btn ${i === 0 ? "active" : ""}" data-src-idx="${i}">
+          (st, i) => `
+        <button type="button" class="sp-ch-btn ${i === 0 ? "active" : ""}" data-s2-emb="${i}">
           <span class="sp-ch-online"></span>
           <span>Stream ${i + 1}</span>
-          ${s.hd ? `<span class="sp-ch-q">HD</span>` : ""}
-          ${s.language ? `<span style="opacity:0.75;">· ${esc(s.language)}</span>` : ""}
+          ${st.hd ? `<span class="sp-ch-q">HD</span>` : ""}
+          ${st.language ? `<span style="opacity:0.75;">· ${esc(st.language)}</span>` : ""}
         </button>
       `
         )
@@ -580,11 +828,10 @@
         btn.addEventListener("click", () => {
           els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
-          const s = sources[Number(btn.dataset.srcIdx)];
-          const sep = baseWatchUrl.includes("?") ? "&" : "?";
-          const nextUrl = `${baseWatchUrl}${sep}source=${encodeURIComponent(s.source)}&stream=${encodeURIComponent(s.streamNo || 1)}`;
-          state.currentModal.currentUrl = nextUrl;
-          els.iframe.src = nextUrl;
+          const chosen = streams[Number(btn.dataset.s2Emb)];
+          if (!chosen) return;
+          state.currentModal.currentUrl = chosen.embedUrl;
+          els.iframe.src = chosen.embedUrl;
         });
       });
       return;
@@ -647,7 +894,6 @@
     els.section.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // Tab clicks
   els.tabs.addEventListener("click", (e) => {
     const btn = e.target.closest(".sp-tab");
     if (!btn) return;
@@ -656,7 +902,6 @@
     loadTab(btn.dataset.spTab);
   });
 
-  // 7-Day Calendar clicks
   if (els.calendar) {
     els.calendar.addEventListener("click", (e) => {
       const dayBtn = e.target.closest(".sp-cal-day");
@@ -690,7 +935,10 @@
     els.toggleView.textContent = state.gridMode ? "Strip View" : "View All";
   });
 
-  els.refreshBtn.addEventListener("click", () => loadTab(state.tab, false));
+  els.refreshBtn.addEventListener("click", () => {
+    memCache.clear();
+    loadTab(state.tab, false);
+  });
   els.scrollPrev.addEventListener("click", () => els.list.scrollBy({ left: -620, behavior: "smooth" }));
   els.scrollNext.addEventListener("click", () => els.list.scrollBy({ left: 620, behavior: "smooth" }));
 
@@ -732,7 +980,7 @@
     if (document.visibilityState === "visible" && state.tab !== "replays") {
       loadTab(state.tab, true);
     }
-  }, 60000);
+  }, 45000);
 
   populateMirrorSelect();
   renderCalendarStrip();
