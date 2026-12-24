@@ -15,8 +15,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
   <meta name="application-name" content="Flixivo" />
-  <meta name="description" content="Flixivo — Stream the latest trending movies, TV series, live sports, Hindi, South Indian, Hollywood, and Anime online with instant multi-server playback." />
-  <meta name="robots" content="index, follow" />
+  <meta name="description" content="Your personal saved movies, TV series, and anime watchlist on Flixivo." />
+  <meta name="robots" content="noindex, follow" />
   <link rel="canonical" href="https://flixivo.vercel.app/my-list" />
   <meta property="og:site_name" content="Flixivo" />
   <meta property="og:title" content="My List — Flixivo" />
@@ -1502,7 +1502,7 @@
     <div class="hero-overlay"></div>
     <div class="hero-content container">
       <span id="hero-badge" class="hero-badge">Featured Trending</span>
-      <h1 id="hero-title" class="hero-title">Flixivo — Watch Latest Movies &amp; TV Series Online</h1>
+      <h2 id="hero-title" class="hero-title">Flixivo — Watch Latest Movies &amp; TV Series Online</h2>
       <div id="hero-meta" class="hero-meta"></div>
       <p id="hero-overview" class="hero-overview">Discover and stream trending movies, web series, Hindi, South Indian, Hollywood, and Anime in HD on Flixivo.</p>
       <div class="hero-actions">
@@ -1557,7 +1557,7 @@
       <div class="player-top">
         <div class="player-title-wrap">
           <span class="live-pill">HD</span>
-          <h2 id="now-playing-title">Movie Title</h2>
+          <h2 id="now-playing-title">Now Playing</h2>
         </div>
         <div class="player-actions">
           <button id="lights-btn" class="btn-glass">Lights Off</button>
@@ -1574,8 +1574,7 @@
         <!-- Pre-Play Ad Overlay -->
         <div id="preplay-ad" class="preplay-ad">
           <div class="preplay-ad-box">
-            <!-- PASTE YOUR 300x250 AD CODE HERE -->
-            <span>Advertisement</span>
+            <span>Sponsored</span>
           </div>
           <button id="skip-ad-btn" class="btn-primary" disabled>Skip Ad in 5s</button>
         </div>
@@ -1609,12 +1608,7 @@
         <div id="episode-grid" class="episode-grid"></div>
       </div>
 
-      <!-- Banner Ad Slot Below Player -->
-      <div class="ad-slot" id="ad-below-player">
-        <span>Your Banner Ad Slot</span>
-      </div>
-
-      <!-- Movie / Series Metadata + Cast -->
+<!-- Movie / Series Metadata + Cast -->
       <div class="movie-details">
         <div class="movie-details-meta" id="movie-meta"></div>
         <div class="genre-chips" id="movie-genres"></div>
@@ -1668,7 +1662,7 @@
       <div class="sp-head">
         <div class="sp-title-group">
           <h2 class="sp-title"><span class="sp-dot"></span> Live Sports</h2>
-          <span id="sp-live-counter" class="sp-live-counter">Checking feeds...</span>
+          <span id="sp-live-counter" class="sp-live-counter">Live Updates</span>
         </div>
         <div class="sp-controls-right">
           <input type="text" id="sp-search-input" class="sp-search" placeholder="Filter team, league, sport..." autocomplete="off" />
@@ -1765,7 +1759,7 @@
             <span id="sp-modal-badge" class="sp-status-pill live" style="display:none;"><span class="sp-dot"></span> LIVE</span>
             <span id="sp-modal-league" class="sp-modal-league">Live Sports</span>
           </div>
-          <h3 id="sp-modal-title" class="sp-modal-title">Loading match...</h3>
+          <h3 id="sp-modal-title" class="sp-modal-title">Match Stream</h3>
         </div>
         <div class="sp-modal-actions">
           <select id="sp-mirror-select" class="sp-mirror-select" aria-label="Select server" style="display:none;"></select>

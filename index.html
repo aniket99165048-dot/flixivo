@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flixivo — Watch Latest Movies, TV Series &amp; Live Sports Online</title>
+  <title>Flixivo — Watch Latest Movies, TV Series, Anime &amp; Live Sports Online</title>
 
   <!-- Crisp Browser Tab Logo & PWA -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Cpath d='M16 9h34v13H30v8h16v12H30v13H16V9z' fill='%23E50914'/%3E%3Cpolygon points='25,18 44,29 25,40' fill='%23111111' stroke='%23E50914' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
@@ -15,16 +15,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
   <meta name="application-name" content="Flixivo" />
-  <meta name="description" content="Flixivo — Stream the latest trending movies, TV series, live sports, Hindi, South Indian, Hollywood, and Anime online with instant multi-server playback." />
+  <meta name="description" content="Flixivo is your fast web hub to discover and watch trending movies, TV series, Hindi, South Indian, Hollywood, Anime, trailers, cast info, and live sports schedules." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://flixivo.vercel.app/" />
   <meta property="og:site_name" content="Flixivo" />
-  <meta property="og:title" content="Flixivo — Watch Latest Movies, TV Series &amp; Live Sports Online" />
-  <meta property="og:description" content="Stream trending movies, web series, live sports, Hindi, South Indian, Hollywood, and Anime in HD on Flixivo." />
+  <meta property="og:title" content="Flixivo — Watch Latest Movies, TV Series, Anime &amp; Live Sports Online" />
+  <meta property="og:description" content="Discover trending movies, web series, Bollywood, South Indian hits, Hollywood, Anime, and live sports schedules in HD on Flixivo." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://flixivo.vercel.app/" />
   <meta property="og:image" content="https://flixivo.vercel.app/favicon.png" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Flixivo — Watch Latest Movies, TV Series, Anime &amp; Live Sports Online" />
+  <meta name="twitter:description" content="Discover trending movies, web series, Bollywood, South Indian hits, Hollywood, Anime, and live sports schedules in HD on Flixivo." />
+  <meta name="twitter:image" content="https://flixivo.vercel.app/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1425,7 +1428,7 @@
     }
   
     /* ======================================================
-       HOMEPAGE ABOUT & FAQ SECTION (CLEAN STATIC CONTENT)
+       STATIC SEO OVERVIEW & FAQ SECTION (INDEXABLE CONTENT)
     ====================================================== */
     .fx-about-section {
       margin: 42px 0 28px;
@@ -1446,6 +1449,7 @@
       color: #ff4d57;
       margin-bottom: 6px;
     }
+    .fx-about-header h1,
     .fx-about-header h2 {
       font-size: clamp(20px, 2.6vw, 26px);
       font-weight: 800;
@@ -1547,65 +1551,83 @@
 
   </style>
 
-  <!-- Google Site Name & Search Structured Data -->
+  <!-- Structured Data (SEO) -->
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebSite",
-        "@id": "https://flixivo.vercel.app/#website",
-        "name": "Flixivo",
-        "alternateName": ["Flixivo Movies", "Flixivo Online"],
-        "url": "https://flixivo.vercel.app/",
-        "inLanguage": "en",
-        "description": "Discover trending movies, TV series, Hindi, South Indian, Hollywood, Anime, trailers, cast info, and live sports schedules on Flixivo.",
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": "https://flixivo.vercel.app/?q={search_term_string}",
-          "query-input": "required name=search_term_string"
-        }
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://flixivo.vercel.app/#organization",
+      "name": "Flixivo",
+      "url": "https://flixivo.vercel.app/",
+      "logo": "https://flixivo.vercel.app/favicon.png",
+      "sameAs": [
+        "https://t.me/flixivo_vercel",
+        "https://www.instagram.com/flixivo_/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://flixivo.vercel.app/#website",
+      "name": "Flixivo",
+      "alternateName": [
+        "Flixivo Movies",
+        "Flixivo Online",
+        "Flixivo App"
+      ],
+      "url": "https://flixivo.vercel.app/",
+      "publisher": {
+        "@id": "https://flixivo.vercel.app/#organization"
       },
-      {
-        "@type": "FAQPage",
-        "@id": "https://flixivo.vercel.app/#faq",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "What can I explore on Flixivo?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Flixivo brings together trending movies, TV shows, Hindi and South Indian releases, anime catalogs, official trailers, cast profiles, and a live sports match hub in one lightweight web app."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Do I need to install an app to use Flixivo?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No download is required. Flixivo runs directly in Chrome, Safari, and Edge on phones and laptops, and can also be added to your home screen as a Progressive Web App (PWA)."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How do I save movies and TV shows to My List?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Tap + My List on any movie or series card to bookmark it locally, or use Sign In with Google to sync your watchlist and likes across all your devices."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How can I request a missing movie or series?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Open the Requests button in the top navigation bar or inside the player view to submit a title request to the Flixivo Request Board."
-            }
-          }
-        ]
+      "inLanguage": "en",
+      "description": "Discover trending movies, TV series, Hindi, South Indian, Hollywood, Anime, trailers, cast info, and live sports schedules on Flixivo.",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://flixivo.vercel.app/?q={search_term_string}",
+        "query-input": "required name=search_term_string"
       }
-    ]
-  }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://flixivo.vercel.app/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What can I explore on Flixivo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Flixivo brings together trending movies, TV shows, Hindi and South Indian releases, anime catalogs, official trailers, cast profiles, and a live sports match hub in one lightweight web app."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to install an app to use Flixivo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No download is required. Flixivo runs directly in Chrome, Safari, and Edge on phones and laptops, and can also be added to your home screen as a Progressive Web App (PWA)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I save movies and TV shows to My List?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tap + My List on any movie or series card to bookmark it locally, or use Sign In with Google to sync your watchlist and likes across all your devices."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I request a missing movie or series?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the Requests button in the top navigation bar or inside the player view to submit a title request to the Flixivo Request Board."
+          }
+        }
+      ]
+    }
+  ]
+}
   </script>
 
   <!-- Vercel Web Analytics -->
@@ -1780,7 +1802,7 @@
         <div id="episode-grid" class="episode-grid"></div>
       </div>
 
-      <!-- Movie / Series Metadata + Cast -->
+<!-- Movie / Series Metadata + Cast -->
       <div class="movie-details">
         <div class="movie-details-meta" id="movie-meta"></div>
         <div class="genre-chips" id="movie-genres"></div>
@@ -1922,14 +1944,12 @@
       </div>
     </section>
 
-    <!-- About Flixivo & FAQ (Indexable Static Overview) -->
+    <!-- About Flixivo (Indexable Static Overview) -->
     <section class="fx-about-section" aria-label="About Flixivo">
       <div class="fx-about-header">
         <span class="fx-about-kicker">About Flixivo</span>
         <h2>Discover Trending Movies, TV Series, Anime &amp; Live Sports on Flixivo</h2>
-        <p>
-          Flixivo is a fast, modern entertainment discovery web app built for mobile and desktop browsers. Browse daily updated catalogs of Hollywood, Bollywood, South Indian cinema, web series, and Japanese anime, check live match schedules with real-time scoreboards, watch official trailers, and sync your personal watchlist across devices.
-        </p>
+        <p>Flixivo is a fast, modern entertainment discovery web app built for mobile and desktop browsers. Browse daily updated catalogs of Hollywood, Bollywood, South Indian cinema, web series, and Japanese anime, check live match schedules with real-time scoreboards, watch official trailers, and sync your personal watchlist across devices.</p>
       </div>
 
       <div class="fx-about-grid">
