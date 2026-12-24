@@ -24,6 +24,7 @@
     return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
   }
 
+  // Generate 7-day rolling calendar starting from Today
   function getNext7Days() {
     const days = [];
     const base = new Date();
@@ -49,8 +50,7 @@
     searchQuery: "",
     gridMode: false,
     items: [],
-    currentModal: null,
-    hlsInstance: null
+    currentModal: null
   };
 
   const els = {
@@ -75,7 +75,6 @@
     reloadBtn: document.getElementById("sp-reload-stream"),
     closeBtn: document.getElementById("sp-modal-close"),
     iframe: document.getElementById("sp-iframe"),
-    hlsVideo: document.getElementById("sp-hls-video"),
     channelsHeading: document.getElementById("sp-channels-heading"),
     channelsGrid: document.getElementById("sp-channels-grid")
   };
@@ -205,10 +204,6 @@
     }
   }
 
-  async function fetchS3HlsJson() {
-    return fetchJsonWithTimeout(`/api/sports?s=3`, 7000);
-  }
-
   function populateMirrorSelect() {
     if (!els.mirrorSelect) return;
     els.mirrorSelect.innerHTML = S1_HOSTS.map((h, i) => {
@@ -260,33 +255,6 @@
     };
   }
 
-  function mapS3HlsEvent(m) {
-    const hasTwoTeams = Boolean(m.home && m.away);
-    const streams = Array.isArray(m.streams) ? m.streams : [];
-    return {
-      provider: "s3-hls",
-      id: String(m.id),
-      home: m.home || "",
-      away: m.away || "",
-      hasTwoTeams,
-      title: m.title || (hasTwoTeams ? `${m.home} vs ${m.away}` : "Live Match"),
-      sport: (m.sport || "cricket").toLowerCase(),
-      league: m.league || "Live Sports",
-      homeBadge: m.homeBadge || "",
-      awayBadge: m.awayBadge || "",
-      leagueBadge: "",
-      banner: m.banner || "",
-      kickoffMs: toMs(m.startTime || 0),
-      live: String(m.status || "LIVE").toUpperCase() === "LIVE",
-      minute: "",
-      score: "",
-      channelCount: streams.length,
-      streams,
-      watching: 0,
-      isReplay: false
-    };
-  }
-
   async function loadTab(tab, silent = false) {
     state.tab = tab;
     renderCalendarStrip();
@@ -296,16 +264,13 @@
     }
 
     try {
-      if (tab === "s3-hls") {
-        const payload = await fetchS3HlsJson();
-        const raw = extractList(payload);
-        state.items = raw.map(mapS3HlsEvent);
-      } else if (tab === "s2-live" || tab === "s2-today") {
+      if (tab === "s2-live" || tab === "s2-today") {
         let endpoint = tab === "s2-live" ? "/matches/live" : "/matches/all-today";
         let payload = await fetchS2Json(endpoint);
         let raw = extractList(payload);
         let isLiveOnly = tab === "s2-live";
 
+        // If Server 2 Live has 0 live games right now, auto-show today's matches
         if (tab === "s2-live" && raw.length === 0) {
           payload = await fetchS2Json("/matches/all-today");
           raw = extractList(payload);
@@ -336,6 +301,7 @@
         let payload = await fetchS1Json(endpoint);
         let raw = extractList(payload);
 
+        // If Live Now is empty, automatically load Today's 7-day schedule
         if (tab === "s1-live" && raw.length === 0 && !silent) {
           const dayBtn = els.tabs.querySelector('[data-sp-tab="s1-day"]');
           if (dayBtn) setActiveTabUI(dayBtn);
@@ -482,11 +448,9 @@
 
         const scoreText = m.score ? esc(m.score) : "VS";
         const scoreClass = m.score ? "sp-score-box" : "sp-score-box vs";
-        const infoText = m.provider === "s3-hls"
-          ? `HD Live · ${m.sport.toUpperCase()}`
-          : m.channelCount
-            ? `${m.channelCount} ch${m.watching ? ` · ${m.watching} watching` : ""}`
-            : m.sport.toUpperCase();
+        const infoText = m.channelCount
+          ? `${m.channelCount} ch${m.watching ? ` · ${m.watching} watching` : ""}`
+          : m.sport.toUpperCase();
 
         return `
           <article class="sp-card" data-idx="${idx}" data-match-id="${esc(m.id)}">
@@ -525,48 +489,6 @@
         if (match) openSportsModal(match);
       });
     });
-  }
-
-  function destroyHls() {
-    if (state.hlsInstance) {
-      try { state.hlsInstance.destroy(); } catch (_) {}
-      state.hlsInstance = null;
-    }
-    if (els.hlsVideo) {
-      els.hlsVideo.pause();
-      els.hlsVideo.removeAttribute("src");
-      els.hlsVideo.removeAttribute("poster");
-      els.hlsVideo.load();
-      els.hlsVideo.style.display = "none";
-    }
-  }
-
-  function playHlsStream(url, poster = "") {
-    if (!els.hlsVideo) return;
-    destroyHls();
-
-    els.iframe.src = "";
-    els.iframe.style.display = "none";
-    els.hlsVideo.style.display = "block";
-    if (poster) els.hlsVideo.poster = poster;
-
-    if (window.Hls && window.Hls.isSupported()) {
-      const hls = new window.Hls({ lowLatencyMode: true, enableWorker: true });
-      state.hlsInstance = hls;
-      hls.loadSource(url);
-      hls.attachMedia(els.hlsVideo);
-      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        els.hlsVideo.play().catch(() => {});
-      });
-    } else if (els.hlsVideo.canPlayType("application/vnd.apple.mpegurl")) {
-      els.hlsVideo.src = url;
-      els.hlsVideo.play().catch(() => {});
-    }
-  }
-
-  function showIframePlayer() {
-    destroyHls();
-    els.iframe.style.display = "block";
   }
 
   function renderS1Channels(rawChannels, embedPath) {
@@ -618,59 +540,14 @@
     els.modal.classList.add("open");
     document.body.style.overflow = "hidden";
 
-    els.modalLeague.textContent = match.league || "Live Sports";
-    els.modalTitle.textContent = match.title;
-    els.modalBadge.style.display = match.live ? "inline-flex" : "none";
-
-    // Server 3 (Direct HLS Video Player — zero third-party branding)
-    if (match.provider === "s3-hls") {
-      els.mirrorSelect.style.display = "none";
-      els.channelsHeading.textContent = "Available HD Streams";
-      const streams = match.streams || [];
-      if (!streams.length) {
-        els.channelsGrid.innerHTML = `<span style="color:#fca5a5;font-size:12.5px;">Stream currently offline.</span>`;
-        return;
-      }
-
-      state.currentModal = {
-        provider: "s3-hls",
-        id: match.id,
-        banner: match.banner || "",
-        currentUrl: streams[0].url
-      };
-      playHlsStream(streams[0].url, match.banner || "");
-
-      els.channelsGrid.innerHTML = streams
-        .map(
-          (st, idx) => `
-        <button type="button" class="sp-ch-btn ${idx === 0 ? "active" : ""}" data-hls-idx="${idx}">
-          <span class="sp-ch-online"></span>
-          <span>${esc(st.label || `HD Stream ${idx + 1}`)}</span>
-          <span class="sp-ch-q">HLS</span>
-        </button>
-      `
-        )
-        .join("");
-
-      els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          els.channelsGrid.querySelectorAll(".sp-ch-btn").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          const chosen = streams[Number(btn.dataset.hlsIdx)];
-          if (!chosen) return;
-          state.currentModal.currentUrl = chosen.url;
-          playHlsStream(chosen.url, match.banner || "");
-        });
-      });
-      return;
-    }
-
-    // Iframe-based servers (Server 1 & Server 2)
-    showIframePlayer();
     els.iframe.removeAttribute("sandbox");
     els.iframe.referrerPolicy = "strict-origin-when-cross-origin";
     els.iframe.allow = "autoplay; fullscreen; picture-in-picture";
     els.iframe.allowFullscreen = true;
+
+    els.modalLeague.textContent = match.league || "Live Sports";
+    els.modalTitle.textContent = match.title;
+    els.modalBadge.style.display = match.live ? "inline-flex" : "none";
 
     // Server 2
     if (match.provider === "s2") {
@@ -757,8 +634,6 @@
   function closeSportsModal() {
     els.modal.classList.remove("open");
     els.iframe.src = "";
-    destroyHls();
-    els.iframe.style.display = "block";
     state.currentModal = null;
     document.body.style.overflow = "";
   }
@@ -772,6 +647,7 @@
     els.section.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  // Tab clicks
   els.tabs.addEventListener("click", (e) => {
     const btn = e.target.closest(".sp-tab");
     if (!btn) return;
@@ -780,6 +656,7 @@
     loadTab(btn.dataset.spTab);
   });
 
+  // 7-Day Calendar clicks
   if (els.calendar) {
     els.calendar.addEventListener("click", (e) => {
       const dayBtn = e.target.closest(".sp-cal-day");
@@ -835,10 +712,6 @@
 
   els.reloadBtn.addEventListener("click", () => {
     if (!state.currentModal || !state.currentModal.currentUrl) return;
-    if (state.currentModal.provider === "s3-hls") {
-      playHlsStream(state.currentModal.currentUrl, state.currentModal.banner || "");
-      return;
-    }
     els.iframe.src = "";
     setTimeout(() => {
       if (state.currentModal) els.iframe.src = state.currentModal.currentUrl;

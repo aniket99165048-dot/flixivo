@@ -5,51 +5,18 @@
   const nav = document.getElementById("fx-navbar");
 
   // 1. Glass navbar on scroll
-  const isWatchRoute = /^\/(movie|tv)\//.test(location.pathname);
-  const syncNavbar = () => {
-    if (!nav) return;
-    const playerOpen = document.body.classList.contains("fx-player-open");
-    nav.classList.toggle("scrolled", window.scrollY > 24 || page !== "home" || isWatchRoute || playerOpen);
-  };
   if (nav) {
-    window.addEventListener("scroll", syncNavbar, { passive: true });
-    syncNavbar();
+    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 24 || page !== "home");
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
   }
 
-  // 2. Auto-hide hero & jump straight to top whenever the player opens or switches title
-  const playerSection = document.getElementById("player-section");
-  const nowPlayingTitle = document.getElementById("now-playing-title");
-  if (playerSection) {
-    let wasOpen = false;
-    let lastTitle = nowPlayingTitle ? nowPlayingTitle.textContent : "";
-
-    const syncPlayerState = () => {
-      const isOpen = window.getComputedStyle(playerSection).display !== "none";
-      document.body.classList.toggle("fx-player-open", isOpen);
-      syncNavbar();
-
-      const currentTitle = nowPlayingTitle ? nowPlayingTitle.textContent : "";
-      if (isOpen && (!wasOpen || (currentTitle && currentTitle !== lastTitle))) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-      wasOpen = isOpen;
-      lastTitle = currentTitle;
-    };
-
-    const obs = new MutationObserver(syncPlayerState);
-    obs.observe(playerSection, { attributes: true, attributeFilter: ["style", "class"] });
-    if (nowPlayingTitle) {
-      obs.observe(nowPlayingTitle, { childList: true, characterData: true, subtree: true });
-    }
-    syncPlayerState();
-  }
-
-  // 3. Highlight active desktop & mobile nav links
+  // 2. Highlight active desktop & mobile nav links
   document.querySelectorAll(".fx-nav-link, .mobile-nav-btn[data-fx-page]").forEach((link) => {
     link.classList.toggle("active", link.dataset.fxPage === page);
   });
 
-  // 4. Logo click always returns to Home on sub-pages
+  // 3. Logo click always returns to Home on sub-pages
   const logoBtn = document.getElementById("logo-btn");
   if (logoBtn && page !== "home") {
     logoBtn.addEventListener("click", () => {
@@ -57,7 +24,7 @@
     });
   }
 
-  // 5. Dedicated Sports page: open in Grid View by default & forward movie search to Home
+  // 4. Dedicated Sports page: open in Grid View by default & forward movie search to Home
   if (page === "sports") {
     const toggleBtn = document.getElementById("sp-toggle-view");
     if (toggleBtn && !toggleBtn.classList.contains("active")) {
@@ -75,7 +42,7 @@
     return;
   }
 
-  // 6. Auto-open the matching catalog tab on Movies / TV / Anime / My List pages
+  // 5. Auto-open the matching catalog tab on Movies / TV / Anime / My List pages
   const tabMap = {
     movies: '#tabs-bar .tab[data-endpoint="/movie/now_playing"]',
     tv: '#tabs-bar .tab[data-endpoint="/trending/tv/week"]',
