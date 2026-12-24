@@ -3,6 +3,7 @@
 
   const page = document.body.dataset.page || "home";
   const nav = document.getElementById("fx-navbar");
+  const urlParams = new URLSearchParams(window.location.search);
 
   // 0. Quietly discourage casual source inspection shortcuts (without breaking inputs)
   document.addEventListener("contextmenu", (e) => {
@@ -23,7 +24,14 @@
   });
 
   // 1. Glass navbar on scroll
-  const isWatchRoute = /^\/(movie|tv)\//.test(location.pathname);
+  const isWatchRoute =
+    /^\/(movie|tv)\//.test(location.pathname) ||
+    urlParams.has("movie") ||
+    urlParams.has("tv");
+  const isMatchRoute =
+    /^\/sports\/match\//.test(location.pathname) ||
+    urlParams.has("match");
+
   const syncNavbar = () => {
     if (!nav) return;
     const playerOpen = document.body.classList.contains("fx-player-open");
@@ -67,7 +75,7 @@
     link.classList.toggle("active", link.dataset.fxPage === page);
   });
 
-  // 4. Logo click always returns to Home on sub-pages
+  // 4. Logo click returns to Home on sub-pages
   const logoBtn = document.getElementById("logo-btn");
   if (logoBtn && page !== "home") {
     logoBtn.addEventListener("click", () => {
@@ -75,12 +83,8 @@
     });
   }
 
-  // 5. Dedicated Sports page: open in Grid View by default & forward movie search to Home
+  // 5. Dedicated Sports page: forward movie search to Home
   if (page === "sports") {
-    const toggleBtn = document.getElementById("sp-toggle-view");
-    if (toggleBtn && !toggleBtn.classList.contains("active")) {
-      toggleBtn.click();
-    }
     const searchForm = document.getElementById("search-form");
     const searchInput = document.getElementById("search-input");
     if (searchForm && searchInput) {
@@ -90,42 +94,50 @@
         if (q) window.location.href = `/?q=${encodeURIComponent(q)}`;
       });
     }
-    return;
+  } else {
+    // 6. Auto-open the matching catalog tab on Movies / TV / Anime / My List pages
+    //    (ONLY when the user does not already have an active ?cat=, ?q=, or player open)
+    const tabMap = {
+      movies: '#tabs-bar .tab[data-endpoint="/movie/now_playing"]',
+      tv: '#tabs-bar .tab[data-endpoint="/trending/tv/week"]',
+      anime: '#tabs-bar .tab[data-params*="with_genres=16&with_original_language=ja"]',
+      "my-list": '#tabs-bar .tab[data-mode="watchlist"]'
+    };
+
+    const activateTargetTab = () => {
+      const p = new URLSearchParams(window.location.search);
+      const hasCustomState = p.has("q") || p.has("cat") || p.has("movie") || p.has("tv") || /^\/(movie|tv)\//.test(location.pathname);
+
+      // Handle forwarded search query (?q=...) from /sports or refresh on a search
+      const q = p.get("q");
+      if (q) {
+        const input = document.getElementById("search-input");
+        const form = document.getElementById("search-form");
+        if (input && form && !input.dataset.fxRestored) {
+          input.dataset.fxRestored = "1";
+          input.value = q;
+          form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+        }
+        return;
+      }
+
+      if (hasCustomState) return;
+
+      const selector = tabMap[page];
+      if (selector) {
+        const btn = document.querySelector(selector);
+        if (btn) btn.click();
+      }
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", activateTargetTab, { once: true });
+    } else {
+      activateTargetTab();
+    }
   }
 
-  // 6. Auto-open the matching catalog tab on Movies / TV / Anime / My List pages
-  const tabMap = {
-    movies: '#tabs-bar .tab[data-endpoint="/movie/now_playing"]',
-    tv: '#tabs-bar .tab[data-endpoint="/trending/tv/week"]',
-    anime: '#tabs-bar .tab[data-params*="with_genres=16&with_original_language=ja"]',
-    "my-list": '#tabs-bar .tab[data-mode="watchlist"]'
-  };
-
-  const activateTargetTab = () => {
-    const selector = tabMap[page];
-    if (selector) {
-      const btn = document.querySelector(selector);
-      if (btn) btn.click();
-    }
-
-    // Handle forwarded search query (?q=...) from /sports
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get("q");
-    if (q) {
-      const input = document.getElementById("search-input");
-      const form = document.getElementById("search-form");
-      if (input && form) {
-        input.value = q;
-        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
-      }
-    }
-  };
-
-  window.addEventListener("load", () => {
-    setTimeout(activateTargetTab, 80);
-  });
-
-  // 7. Show closable Telegram Backup Domain Popup once per browser session
+  // 7. Closable Telegram Backup Domain Popup (never pops up when refreshing into a live match or movie/TV player)
   const tgPopup = document.getElementById("fx-tg-popup");
   if (tgPopup) {
     const TG_KEY = "fx_tg_backup_seen_v1";
@@ -152,9 +164,13 @@
 
     let alreadySeen = false;
     try { alreadySeen = sessionStorage.getItem(TG_KEY) === "1"; } catch (_) {}
-    if (!alreadySeen) {
+    if (!alreadySeen && !isWatchRoute && !isMatchRoute) {
       setTimeout(() => {
-        tgPopup.classList.add("open");
+        const spModalEl = document.getElementById("sp-modal"); const spModalOpen = Boolean(spModalEl && spModalEl.classList.contains("open"));
+        const moviePlayerOpen = document.body.classList.contains("fx-player-open");
+        if (!spModalOpen && !moviePlayerOpen) {
+          tgPopup.classList.add("open");
+        }
       }, 650);
     }
   }

@@ -1907,7 +1907,7 @@ footer strong {
   box-shadow: 0 6px 16px rgba(42, 171, 238, 0.45);
 }
 section[id], nav[id] { scroll-margin-top: 78px; }
-@media (max-width: 1120px) {
+@media (max-width: 900px) {
   .fx-nav-links { display: none; }
 }
 @media (max-width: 720px) {
@@ -1916,4 +1916,229 @@ section[id], nav[id] { scroll-margin-top: 78px; }
   .fx-search-wrap { width: 150px; }
   .fx-search-wrap:focus-within { width: 190px; }
   .fx-action-btn { display: none; }
+}
+
+
+/* ======================================================
+   UNIFIED RESPONSIVE & LIVE TIMER POLISH (ALL SCREENS)
+====================================================== */
+.sp-timer-val {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.sp-kickoff-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #9ba4be;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+.sp-inline-score {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(229, 9, 20, 0.18);
+  border: 1px solid rgba(229, 9, 20, 0.4);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+/* Fix laptop/desktop hero top clearance so fixed navbar NEVER clips hero badge */
+@media (min-width: 721px) {
+  #hero-section.hero {
+    min-height: clamp(460px, 62vh, 580px);
+  }
+  #hero-section .hero-content {
+    padding-top: 98px !important;
+    padding-bottom: 36px;
+  }
+}
+
+/* Compact laptop navbar (901px - 1220px): keep ALL links visible without crowding */
+@media (max-width: 1220px) and (min-width: 901px) {
+  .fx-navbar {
+    padding: 10px 16px;
+  }
+  .fx-nav-inner {
+    gap: 10px;
+  }
+  .fx-nav-link {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .fx-search-wrap {
+    width: 165px;
+  }
+  .fx-search-wrap:focus-within {
+    width: 210px;
+  }
+  .fx-action-btn,
+  .fx-auth-btn {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+
+/* Eliminate the 769px - 1120px dead navigation zone: show mobile-nav whenever top pills hide */
+@media (max-width: 1120px) {
+  .fx-nav-links {
+    display: inline-flex;
+  }
+}
+@media (max-width: 900px) {
+  .fx-nav-links {
+    display: none !important;
+  }
+  .mobile-nav {
+    display: flex !important;
+  }
+  body {
+    padding-bottom: 68px;
+  }
+  .back-to-top {
+    bottom: 78px;
+    right: 14px;
+  }
+  .toast {
+    bottom: 76px;
+  }
+}
+
+/* Sports hub, cards, modals, and movie player responsiveness on tablets & phones */
+@media (max-width: 768px) {
+  .sp-head {
+    gap: 10px;
+  }
+  .sp-title {
+    font-size: 18px;
+  }
+  .sp-controls-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 7px;
+  }
+  .sp-controls-right .sp-search {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .sp-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .sp-tabs,
+  .sp-sport-chips {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .sp-tabs::-webkit-scrollbar,
+  .sp-sport-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .sp-tab,
+  .sp-chip {
+    flex-shrink: 0;
+  }
+  .sp-list.sp-grid-mode {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 11px;
+  }
+  .sp-modal {
+    padding: 8px;
+    align-items: flex-end;
+  }
+  .sp-modal-card {
+    max-height: 92dvh;
+    border-radius: 16px;
+    padding: 12px;
+  }
+  .sp-modal-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .sp-modal-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .sp-mirror-select {
+    flex: 1 1 auto;
+    min-width: 110px;
+  }
+  .sp-channels-wrap {
+    padding: 10px;
+  }
+  .sp-ch-btn {
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+  .player-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .player-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .player-actions .btn-glass,
+  .player-actions .btn-danger {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  .player-bar {
+    padding: 10px;
+  }
+  .catalog-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filters {
+    width: 100%;
+  }
+  .filters select {
+    flex: 1;
+    min-width: 0;
+  }
+  .mobile-nav-btn {
+    flex: 1;
+    padding: 6px 4px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sp-list.sp-grid-mode {
+    grid-template-columns: 1fr;
+  }
+  .sp-card {
+    min-width: 245px;
+    max-width: 245px;
+    padding: 12px;
+  }
+  .sp-list.sp-grid-mode .sp-card {
+    min-width: 0;
+    max-width: none;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .sp-cal-day {
+    min-width: 78px;
+    padding: 7px 9px;
+  }
+  .comment-form {
+    flex-direction: column;
+  }
+  .req-row {
+    flex-direction: column;
+  }
 }

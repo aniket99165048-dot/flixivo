@@ -953,7 +953,7 @@
       flex-shrink: 0;
     }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 900px) {
       .fx-nav-links { display: none; }
     }
     @media (max-width: 768px) {
@@ -1391,6 +1391,38 @@
       .fx-tg-title { font-size: 19px; }
     }
 
+  
+    /* Responsive overrides: desktop hero clearance + tablet/mobile sync */
+    .sp-timer-val { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+    .sp-kickoff-sub { font-size: 10.5px; font-weight: 600; color: #9ba4be; white-space: nowrap; margin-top: 2px; }
+    .sp-inline-score { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 6px; background: rgba(229, 9, 20, 0.18); border: 1px solid rgba(229, 9, 20, 0.4); color: #fff; font-size: 12px; font-weight: 800; vertical-align: middle; }
+    @media (min-width: 721px) {
+      #hero-section .hero-content { padding-top: 98px !important; }
+    }
+    @media (max-width: 1220px) and (min-width: 901px) {
+      .fx-nav-link { padding: 6px 10px; font-size: 12px; }
+      .fx-search-wrap { width: 165px; }
+      .fx-search-wrap:focus-within { width: 210px; }
+    }
+    @media (max-width: 900px) {
+      .fx-nav-links { display: none !important; }
+      .mobile-nav { display: flex !important; }
+      body { padding-bottom: 68px; }
+    }
+    @media (max-width: 768px) {
+      .sp-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+      .sp-tabs, .sp-sport-chips { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; scrollbar-width: none; }
+      .sp-tabs::-webkit-scrollbar, .sp-sport-chips::-webkit-scrollbar { display: none; }
+      .sp-tab, .sp-chip { flex-shrink: 0; }
+      .sp-modal-head { flex-direction: column; align-items: stretch; gap: 10px; }
+      .sp-modal-actions { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+      .sp-modal-card { max-height: 92dvh; }
+      .mobile-nav-btn { flex: 1; padding: 6px 3px; font-size: 10px; }
+    }
+    @media (max-width: 480px) {
+      .sp-list.sp-grid-mode { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    }
   </style>
 
   <!-- Google Site Name Structured Data -->
@@ -1857,6 +1889,14 @@
         </svg>
       </span>
       <small>TV</small>
+    </a>
+    <a class="mobile-nav-btn" href="/anime" data-fx-page="anime">
+      <span>
+        <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+      </span>
+      <small>Anime</small>
     </a>
     <a class="mobile-nav-btn" href="/my-list" data-fx-page="my-list">
       <span>

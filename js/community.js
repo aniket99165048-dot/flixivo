@@ -397,7 +397,7 @@
     const img = document.createElement("img");
     img.src = selectedRequestTitle.poster_path
       ? `${IMG_THUMB}${selectedRequestTitle.poster_path}`
-      : "https://via.placeholder.com/40x60/1b1e2e/98a0b8?text=N/A";
+      : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 450'%3E%3Crect width='300' height='450' fill='%231b1e2e'/%3E%3Ctext x='50%25' y='50%25' fill='%2398a0b8' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.35em'%3ENo Poster%3C/text%3E%3C/svg%3E";
     img.alt = "";
 
     const info = document.createElement("div");

@@ -11,14 +11,24 @@ module.exports = async (req, res) => {
   const baseUrl = `${proto}://${host}`;
 
   let html = "";
-  try {
-    const htmlRes = await fetch(`${baseUrl}/index.html`);
-    html = await htmlRes.text();
-  } catch (err) {
+  for (const target of [`${baseUrl}/index.html`, `${baseUrl}/`]) {
+    try {
+      const htmlRes = await fetch(target);
+      if (htmlRes.ok) {
+        const text = await htmlRes.text();
+        if (text && text.includes("<html")) {
+          html = text;
+          break;
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (!html) {
     return res.status(500).send("Failed to load page");
   }
 
-  const { type, id, s, e } = req.query;
+  const { type, id, s, e } = req.query || {};
   const apiKey = process.env.TMDB_API_KEY;
 
   if (apiKey && (type === "movie" || type === "tv") && /^\d+$/.test(id || "")) {
@@ -76,7 +86,7 @@ module.exports = async (req, res) => {
             `<meta property="og:image" content="${image}" />`
           );
       }
-    } catch (err) {
+    } catch (_) {
       // Fallback to default index.html metadata
     }
   }

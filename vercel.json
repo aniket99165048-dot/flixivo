@@ -3,6 +3,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/sports/match/:sp/:id",
+      "destination": "/sports.html"
+    },
+    {
       "source": "/movie/:id",
       "destination": "/api/watch?type=movie&id=:id"
     },

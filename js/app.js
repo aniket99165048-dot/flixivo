@@ -114,7 +114,7 @@
   // =====================================================
   // DOM REFERENCES
   // =====================================================
-  document.getElementById("telegram-link").href = TELEGRAM_URL;
+  const tgLinkEl = document.getElementById("telegram-link"); if (tgLinkEl) tgLinkEl.href = TELEGRAM_URL;
 
   const heroSection = document.getElementById("hero-section");
   const heroBg = document.getElementById("hero-bg");
@@ -426,7 +426,7 @@
     img.alt = getTitle(normalized);
     img.src = normalized.poster_path
       ? `${IMG_BASE}${normalized.poster_path}`
-      : "https://via.placeholder.com/300x450/1b1e2e/98a0b8?text=No+Poster";
+      : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 450'%3E%3Crect width='300' height='450' fill='%231b1e2e'/%3E%3Ctext x='50%25' y='50%25' fill='%2398a0b8' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.35em'%3ENo Poster%3C/text%3E%3C/svg%3E";
 
     const ratingBadge = document.createElement("span");
     ratingBadge.className = "rating-badge";
@@ -605,6 +605,10 @@
   }
 
   function applyFilters() {
+    syncBrowseUrl({
+      sort: sortSelect.value !== "popularity.desc" ? sortSelect.value : null,
+      year: yearSelect.value || null
+    });
     const discoverEndpoint = currentCatalogType === "tv" ? "/discover/tv" : "/discover/movie";
     loadCatalog(discoverEndpoint, currentBaseParams, 1, false, "", currentCatalogType);
   }
@@ -647,7 +651,7 @@
           img.alt = "";
           img.src = m.poster_path
             ? `${IMG_BASE}${m.poster_path}`
-            : "https://via.placeholder.com/72x108/1b1e2e/98a0b8?text=N/A";
+            : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 450'%3E%3Crect width='300' height='450' fill='%231b1e2e'/%3E%3Ctext x='50%25' y='50%25' fill='%2398a0b8' font-family='sans-serif' font-size='20' text-anchor='middle' dy='.35em'%3ENo Poster%3C/text%3E%3C/svg%3E";
 
           const textWrap = document.createElement("div");
 
@@ -708,13 +712,49 @@
 
     heroSection.style.display = "none";
     document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+    syncBrowseUrl({ q, cat: null, sort: null, year: null });
     loadCatalog("/search/multi", `query=${encodeURIComponent(q)}`, 1, false, `Search: "${q}"`, "movie");
   });
 
   // =====================================================
   // CLEAN URLS & VISUAL EPISODE CARDS
   // =====================================================
+  const PAGE_ID = (document.body && document.body.dataset && document.body.dataset.page) || "home";
+  const ORIGIN_KEY = "fx_player_origin_v1";
+
+  function getDefaultPagePath() {
+    if (PAGE_ID === "movies") return "/movies";
+    if (PAGE_ID === "tv") return "/tv";
+    if (PAGE_ID === "anime") return "/anime";
+    if (PAGE_ID === "my-list") return "/my-list";
+    return "/";
+  }
+
+  function rememberOriginPath() {
+    const curPath = window.location.pathname;
+    if (!/^\/(movie|tv)\//.test(curPath)) {
+      try {
+        sessionStorage.setItem(ORIGIN_KEY, curPath + window.location.search);
+      } catch (_) {}
+    }
+  }
+
+  function syncBrowseUrl(patch = {}) {
+    if (playerSection && playerSection.style.display === "block") return;
+    if (/^\/(movie|tv)\//.test(window.location.pathname)) return;
+    try {
+      const url = new URL(window.location.href);
+      Object.keys(patch).forEach((k) => {
+        const v = patch[k];
+        if (v === null || v === undefined || v === "") url.searchParams.delete(k);
+        else url.searchParams.set(k, String(v));
+      });
+      history.replaceState(null, "", url.pathname + (url.search || "") + (url.hash || ""));
+    } catch (_) {}
+  }
+
   function syncUrlState() {
+    rememberOriginPath();
     const newPath =
       currentMediaType === "tv"
         ? `/tv/${currentItem.id}/${currentSeason}/${currentEpisode}`
@@ -758,7 +798,7 @@
 
     const fallbackBackdrop = currentItem && currentItem.backdrop_path
       ? `${STILL_BASE}${currentItem.backdrop_path}`
-      : "https://via.placeholder.com/300x169/141724/98a0b8?text=Episode";
+      : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 169'%3E%3Crect width='300' height='169' fill='%23141724'/%3E%3Ctext x='50%25' y='50%25' fill='%2398a0b8' font-family='sans-serif' font-size='16' text-anchor='middle' dy='.35em'%3EEpisode%3C/text%3E%3C/svg%3E";
 
     const drawCards = (episodes) => {
       episodeGrid.innerHTML = "";
@@ -1072,7 +1112,7 @@
           avatar.alt = person.name || "";
           avatar.src = person.profile_path
             ? `${PROFILE_BASE}${person.profile_path}`
-            : "https://via.placeholder.com/144x144/1b1e2e/98a0b8?text=?";
+            : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 144'%3E%3Crect width='144' height='144' fill='%231b1e2e'/%3E%3Ccircle cx='72' cy='54' r='22' fill='%23333b56'/%3E%3Cpath d='M32 126c6-24 22-36 40-36s34 12 40 36' fill='%23333b56'/%3E%3C/svg%3E";
 
           const nameEl = document.createElement("div");
           nameEl.className = "cast-name";
@@ -1204,9 +1244,23 @@
     streamFrame.src = "about:blank";
     playerSection.style.display = "none";
     if (tvControls) tvControls.style.display = "none";
-    if (heroItems.length) heroSection.style.display = "flex";
+    if (PAGE_ID === "home" && heroItems.length) heroSection.style.display = "flex";
     document.title = `${SITE_NAME} — Watch Latest Movies & TV Series Online`;
-    history.replaceState(null, "", "/");
+
+    let returnTarget = getDefaultPagePath();
+    try {
+      const savedOrigin = sessionStorage.getItem(ORIGIN_KEY);
+      if (savedOrigin && savedOrigin.startsWith("/")) {
+        returnTarget = savedOrigin;
+      }
+    } catch (_) {}
+
+    const targetPathOnly = returnTarget.split("?")[0];
+    if (targetPathOnly !== getDefaultPagePath()) {
+      window.location.href = returnTarget;
+      return;
+    }
+    history.replaceState(null, "", returnTarget);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -1278,27 +1332,42 @@
     saved.forEach((m) => grid.appendChild(createCard(m, m.media_type || "movie")));
   }
 
+  function getTabKey(btn) {
+    if (!btn) return "";
+    if (btn.dataset.mode) return btn.dataset.mode;
+    return `${btn.dataset.endpoint || ""}|${btn.dataset.params || ""}`;
+  }
+
   document.querySelectorAll(".tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (ev) => {
       document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
 
+      const isUserClick = Boolean(ev && ev.isTrusted);
+      const tabKey = getTabKey(btn);
+
       if (btn.dataset.mode === "watchlist") {
+        if (isUserClick) syncBrowseUrl({ cat: "watchlist", q: null, sort: null, year: null });
         renderWatchlistView();
         return;
       }
 
-      if (playerSection.style.display !== "block" && heroItems.length) {
+      if (PAGE_ID === "home" && playerSection.style.display !== "block" && heroItems.length) {
         heroSection.style.display = "flex";
       }
 
       if (btn.dataset.mode === "home") {
+        if (isUserClick) syncBrowseUrl({ cat: null, q: null, sort: null, year: null });
         showHomeRows();
         return;
       }
 
-      yearSelect.value = "";
-      sortSelect.value = "popularity.desc";
+      if (isUserClick) {
+        yearSelect.value = "";
+        sortSelect.value = "popularity.desc";
+        syncBrowseUrl({ cat: tabKey, q: null, sort: null, year: null });
+      }
+
       loadCatalog(
         btn.dataset.endpoint,
         btn.dataset.params || "",
@@ -1311,23 +1380,24 @@
   });
 
   document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
+    const action = btn.dataset.action;
+    if (!action) return;
     btn.addEventListener("click", () => {
       document.querySelectorAll(".mobile-nav-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      const action = btn.dataset.action;
 
       if (action === "home") {
         closePlayerBtn.click();
-        document.querySelector('.tab[data-mode="home"]').click();
+        { const _t = document.querySelector('.tab[data-mode="home"]'); if (_t) _t.click(); }
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else if (action === "trending") {
-        document.querySelector('.tab[data-endpoint="/trending/movie/week"]').click();
+        { const _t = document.querySelector('.tab[data-endpoint="/trending/movie/week"]'); if (_t) _t.click(); }
         window.scrollTo({ top: 380, behavior: "smooth" });
       } else if (action === "search") {
         window.scrollTo({ top: 0, behavior: "smooth" });
         setTimeout(() => searchInput.focus(), 200);
       } else if (action === "watchlist") {
-        document.querySelector('.tab[data-mode="watchlist"]').click();
+        { const _t = document.querySelector('.tab[data-mode="watchlist"]'); if (_t) _t.click(); }
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
@@ -1337,11 +1407,16 @@
     loadCatalog(currentEndpoint, currentBaseParams, currentPage + 1, true, "", currentCatalogType);
   });
 
-  document.getElementById("logo-btn").addEventListener("click", () => {
-    closePlayerBtn.click();
-    document.querySelector('.tab[data-mode="home"]').click();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+  const logoBtnEl = document.getElementById("logo-btn");
+  if (logoBtnEl && PAGE_ID === "home") {
+    logoBtnEl.addEventListener("click", () => {
+      try { sessionStorage.removeItem(ORIGIN_KEY); } catch (_) {}
+      closePlayerBtn.click();
+      syncBrowseUrl({ cat: null, q: null, sort: null, year: null });
+      { const _t = document.querySelector('.tab[data-mode="home"]'); if (_t) _t.click(); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
 
   window.addEventListener("scroll", () => {
     backToTop.classList.toggle("show", window.scrollY > 500);
@@ -1401,5 +1476,23 @@
       media_type: "movie",
       title: `Loading Movie #${params.get("movie")}...`
     });
+  } else if (params.get("q")) {
+    const q = params.get("q").trim();
+    if (q) {
+      searchInput.value = q;
+      searchInput.dataset.fxRestored = "1";
+      searchClear.classList.add("show");
+      heroSection.style.display = "none";
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      loadCatalog("/search/multi", `query=${encodeURIComponent(q)}`, 1, false, `Search: "${q}"`, "movie");
+    }
+  } else if (params.get("cat")) {
+    const catKey = params.get("cat");
+    if (params.get("sort")) sortSelect.value = params.get("sort");
+    if (params.get("year")) yearSelect.value = params.get("year");
+    const targetBtn = Array.from(document.querySelectorAll(".tab")).find((b) => getTabKey(b) === catKey);
+    if (targetBtn) {
+      targetBtn.click();
+    }
   }
 })();

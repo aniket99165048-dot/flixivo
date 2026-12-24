@@ -3,10 +3,10 @@ const S1_HOSTS = [
   "https://matchora.st"
 ];
 
-export default async function handler(req, res) {
-  const { s = "1", path = "" } = req.query;
+module.exports = async (req, res) => {
+  const { s = "1", path = "" } = req.query || {};
 
-  if (typeof path !== "string" || !path.startsWith("/api/")) {
+  if (typeof path !== "string" || !path.startsWith("/api/") || path.includes("..")) {
     return res.status(400).json({ error: "Invalid request" });
   }
 
@@ -38,4 +38,4 @@ export default async function handler(req, res) {
   }
 
   return res.status(502).json({ error: "Feed unavailable" });
-}
+};
