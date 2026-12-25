@@ -180,6 +180,7 @@
   const backToTop = document.getElementById("back-to-top");
 
   let streamFrame = document.getElementById("stream-frame");
+  const customPlayerRoot = document.getElementById("custom-player-root");
   let heroItems = [];
   let heroIndex = 0;
   let heroTimer = null;
@@ -198,12 +199,16 @@
   let currentSeasons = [];
   let currentTrailerKey = null;
 
-  // Smart Server Memory from localStorage
-  let savedServerIdx = Number(localStorage.getItem("fx_server") || "0");
+  // Smart Server Memory from localStorage ("hls" = ArtPlayer + HLS.js Direct Mode)
+  let savedServerPref = localStorage.getItem("fx_server");
+  let preferredPlayerMode = savedServerPref === null || savedServerPref === "hls" ? "hls" : "embed";
+  let currentPlayerMode = preferredPlayerMode;
+  let savedServerIdx = Number(savedServerPref || "0");
   let currentServerIndex =
     Number.isInteger(savedServerIdx) && savedServerIdx >= 0 && savedServerIdx < EMBED_SERVERS.length
       ? savedServerIdx
       : 0;
+  let sandboxEnabled = localStorage.getItem("fx_sandbox") === "1";
 
   let adTimer = null;
   let searchDebounce = null;
@@ -890,7 +895,7 @@
     }
     highlightActiveEpisodeCard();
     updateEpisodeNavButtons();
-    loadServer(currentServerIndex);
+    loadActiveSource();
   }
 
   if (seasonSelect) {
@@ -971,6 +976,7 @@
 
   function showPreplayAd(onComplete) {
     clearInterval(adTimer);
+    if (window.FlixivoCustomPlayer) window.FlixivoCustomPlayer.destroy();
     streamFrame.src = "about:blank";
     let sec = 5;
     preplayOverlay.classList.add("show");
@@ -1026,10 +1032,10 @@
     }
 
     if (ENABLE_PREPLAY_AD) {
-      showPreplayAd(() => loadServer(currentServerIndex));
+      showPreplayAd(() => loadActiveSource());
     } else {
       preplayOverlay.classList.remove("show");
-      loadServer(currentServerIndex);
+      loadActiveSource();
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1139,17 +1145,70 @@
     }
   }
 
+  function loadActiveSource() {
+    currentPlayerMode = preferredPlayerMode;
+    if (currentPlayerMode === "hls" && customPlayerRoot && window.FlixivoCustomPlayer) {
+      loadDirectHlsPlayer();
+    } else {
+      loadServer(currentServerIndex);
+    }
+  }
+
+  function loadDirectHlsPlayer() {
+    if (!currentItem || !customPlayerRoot || !window.FlixivoCustomPlayer) {
+      loadServer(currentServerIndex);
+      return;
+    }
+    currentPlayerMode = "hls";
+    streamFrame.src = "about:blank";
+    streamFrame.style.display = "none";
+    customPlayerRoot.style.display = "block";
+    renderServerButtons();
+
+    const posterUrl = currentItem.backdrop_path
+      ? `${BACKDROP_BASE}${currentItem.backdrop_path}`
+      : "";
+
+    window.FlixivoCustomPlayer.mount({
+      container: customPlayerRoot,
+      type: currentMediaType,
+      id: currentItem.id,
+      season: currentSeason,
+      episode: currentEpisode,
+      title: getTitle(currentItem),
+      poster: posterUrl,
+      onSourcesReady: ({ sources, current }) => {
+        showToast(`Direct HLS Ready • ${current.name} (${sources.length} checked)`);
+      },
+      onAllFailed: () => {
+        // Seamless auto-fallback so every movie still plays
+        if (currentPlayerMode === "hls") {
+          loadServer(currentServerIndex);
+          showToast(`No direct HLS stream — switched to ${(EMBED_SERVERS[currentServerIndex] || EMBED_SERVERS[0]).name}`);
+        }
+      },
+    });
+  }
+
   function loadServer(index) {
+    currentPlayerMode = "embed";
     currentServerIndex = index;
     const server = EMBED_SERVERS[index] || EMBED_SERVERS[0];
 
+    if (window.FlixivoCustomPlayer) window.FlixivoCustomPlayer.destroy();
+    if (customPlayerRoot) {
+      customPlayerRoot.style.display = "none";
+      customPlayerRoot.innerHTML = "";
+    }
+
     const freshFrame = document.createElement("iframe");
     freshFrame.id = "stream-frame";
+    freshFrame.style.display = "block";
     freshFrame.setAttribute("frameborder", "0");
     freshFrame.allowFullscreen = true;
     freshFrame.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
     freshFrame.referrerPolicy = "no-referrer";
-    if (server.sandbox) {
+    if (server.sandbox || sandboxEnabled) {
       freshFrame.setAttribute(
         "sandbox",
         "allow-scripts allow-same-origin allow-forms allow-presentation"
@@ -1169,25 +1228,64 @@
 
   function renderServerButtons() {
     serverBar.innerHTML = "<span>Server:</span>";
+
+    if (customPlayerRoot && window.FlixivoCustomPlayer) {
+      const hlsBtn = document.createElement("button");
+      hlsBtn.type = "button";
+      hlsBtn.className = "server-btn hls-btn";
+      hlsBtn.textContent = "⚡ Direct HLS";
+      hlsBtn.title = "Custom ArtPlayer + HLS.js (Zero Redirects)";
+      if (currentPlayerMode === "hls") hlsBtn.classList.add("active");
+      hlsBtn.addEventListener("click", () => {
+        preplayOverlay.classList.remove("show");
+        preferredPlayerMode = "hls";
+        localStorage.setItem("fx_server", "hls");
+        loadDirectHlsPlayer();
+      });
+      serverBar.appendChild(hlsBtn);
+    }
+
     EMBED_SERVERS.forEach((server, idx) => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "server-btn";
       btn.textContent = server.name;
-      if (idx === currentServerIndex) btn.classList.add("active");
+      if (currentPlayerMode === "embed" && idx === currentServerIndex) btn.classList.add("active");
       btn.addEventListener("click", () => {
         preplayOverlay.classList.remove("show");
+        preferredPlayerMode = "embed";
         localStorage.setItem("fx_server", String(idx));
         loadServer(idx);
         showToast(`Switched to ${server.name}`);
       });
       serverBar.appendChild(btn);
     });
+
+    const sbBtn = document.createElement("button");
+    sbBtn.type = "button";
+    sbBtn.className = "server-btn sandbox-toggle-btn" + (sandboxEnabled ? " active" : "");
+    sbBtn.textContent = sandboxEnabled ? "🛡 Block Redirects: ON" : "🛡 Block Redirects: OFF";
+    sbBtn.title = "Blocks popup redirects on embed servers (turn OFF if a server refuses to load)";
+    sbBtn.addEventListener("click", () => {
+      sandboxEnabled = !sandboxEnabled;
+      localStorage.setItem("fx_sandbox", sandboxEnabled ? "1" : "0");
+      if (currentPlayerMode === "embed") {
+        loadServer(currentServerIndex);
+      } else {
+        renderServerButtons();
+      }
+      showToast(sandboxEnabled ? "Redirect blocker enabled for embeds" : "Redirect blocker disabled");
+    });
+    serverBar.appendChild(sbBtn);
   }
 
   if (reportBtn) {
     reportBtn.addEventListener("click", () => {
       if (!currentItem) return;
-      const serverName = (EMBED_SERVERS[currentServerIndex] || EMBED_SERVERS[0]).name;
+      const serverName =
+        currentPlayerMode === "hls"
+          ? "Direct HLS (ArtPlayer)"
+          : (EMBED_SERVERS[currentServerIndex] || EMBED_SERVERS[0]).name;
       if (window.FlixivoCommunity) {
         window.FlixivoCommunity.openRequestModal({
           mode: "report",
@@ -1241,6 +1339,12 @@
     clearInterval(adTimer);
     setCinemaMode(false);
     preplayOverlay.classList.remove("show");
+    if (window.FlixivoCustomPlayer) window.FlixivoCustomPlayer.destroy();
+    if (customPlayerRoot) {
+      customPlayerRoot.style.display = "none";
+      customPlayerRoot.innerHTML = "";
+    }
+    streamFrame.style.display = "block";
     streamFrame.src = "about:blank";
     playerSection.style.display = "none";
     if (tvControls) tvControls.style.display = "none";
