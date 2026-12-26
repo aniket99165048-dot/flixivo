@@ -317,9 +317,38 @@
     }
   }
 
+  function showNoStream(el, { titleText, subText, buttons = [] } = {}) {
+    destroy();
+    const target = typeof el === "string" ? document.querySelector(el) : el;
+    if (!target) return;
+    target.style.display = "block";
+    target.innerHTML = `
+      <div class="hls-status-overlay hls-error-overlay">
+        <div class="hls-error-icon">!</div>
+        <div class="hls-status-title">${titleText || "No HLS Stream Available"}</div>
+        <div class="hls-status-sub">${subText || "None of the HLS servers returned a playable stream for this title."}</div>
+        <div class="hls-error-actions"></div>
+      </div>
+    `;
+    const actionsWrap = target.querySelector(".hls-error-actions");
+    if (actionsWrap && Array.isArray(buttons)) {
+      buttons.forEach((btnCfg) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hls-action-btn" + (btnCfg.primary ? " primary" : "");
+        btn.textContent = btnCfg.label;
+        btn.addEventListener("click", () => {
+          if (typeof btnCfg.onClick === "function") btnCfg.onClick();
+        });
+        actionsWrap.appendChild(btn);
+      });
+    }
+  }
+
   window.FlixivoCustomPlayer = {
     mount,
     destroy,
+    showNoStream,
     getState: () => ({
       active: Boolean(activeArt),
       sources: activeSources,

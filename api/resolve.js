@@ -423,6 +423,15 @@ module.exports = async (req, res) => {
     tasks.push(fetchFromVidBolt({ type: cleanType, id, s, e }).then(addResult));
   } else if (reqProvider === "cinezo") {
     tasks.push(fetchFromCinezo({ type: cleanType, id, s, e }).then(addResult));
+  } else if (reqProvider === "omss" || reqProvider === "mediamash") {
+    if (omssUrl) {
+      tasks.push(fetchFromOmss(omssUrl, { type: cleanType, id, s, e }).then(addResult));
+    }
+    for (const baseUrl of extraProviders) {
+      if (baseUrl !== omssUrl) {
+        tasks.push(fetchFromOmss(baseUrl, { type: cleanType, id, s, e }).then(addResult));
+      }
+    }
   } else {
     tasks.push(fetchFromVidBolt({ type: cleanType, id, s, e }).then(addResult));
     tasks.push(fetchFromCinezo({ type: cleanType, id, s, e }).then(addResult));
