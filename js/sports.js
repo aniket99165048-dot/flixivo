@@ -489,9 +489,15 @@
   }
 
   async function fetchS1Json(path) {
-    if (state.useS1Proxy) {
-      return fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 7000);
-    }
+    // Use server-side proxy only (avoids browser CORS & Googlebot robots.txt errors)
+    try {
+      const data = await fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 6500);
+      state.useS1Proxy = true;
+      return data;
+    } catch (_) {}
+
+    throw new Error("Sports feed temporarily unreachable");
+  }
 
     const ordered = [state.activeS1Host, ...S1_HOSTS.filter((h) => h !== state.activeS1Host)];
     for (const host of ordered) {
