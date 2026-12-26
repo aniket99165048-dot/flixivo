@@ -5,25 +5,28 @@
   const nav = document.getElementById("fx-navbar");
   const urlParams = new URLSearchParams(window.location.search);
 
-  // 0. Quietly discourage casual source inspection shortcuts (without breaking inputs)
-  document.addEventListener("contextmenu", (e) => {
-    if (!e.target.closest("input, textarea, select")) {
-      e.preventDefault();
+  // 1. Honest Offline Shell Banner (never claims video streams work offline)
+  const syncOnlineBanner = () => {
+    let banner = document.getElementById("fx-offline-banner");
+    if (navigator.onLine) {
+      if (banner) banner.remove();
+      return;
     }
-  });
-  document.addEventListener("keydown", (e) => {
-    const key = (e.key || "").toUpperCase();
-    const ctrlOrMeta = e.ctrlKey || e.metaKey;
-    if (
-      e.key === "F12" ||
-      (ctrlOrMeta && key === "U") ||
-      (ctrlOrMeta && e.shiftKey && (key === "I" || key === "J" || key === "C"))
-    ) {
-      e.preventDefault();
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "fx-offline-banner";
+      banner.className = "fx-offline-banner";
+      banner.setAttribute("role", "status");
+      banner.textContent =
+        "Offline mode — cached Flixivo interface loaded. Internet connection is required for catalog browsing and video playback.";
+      document.body.prepend(banner);
     }
-  });
+  };
+  window.addEventListener("online", syncOnlineBanner);
+  window.addEventListener("offline", syncOnlineBanner);
+  syncOnlineBanner();
 
-  // 1. Glass navbar on scroll
+  // 2. Glass navbar on scroll
   const isWatchRoute =
     /^\/(movie|tv)\//.test(location.pathname) ||
     urlParams.has("movie") ||
@@ -42,7 +45,7 @@
     syncNavbar();
   }
 
-  // 2. Auto-hide hero & jump straight to top whenever the player opens or switches title
+  // 3. Auto-hide hero & jump cleanly to top when player opens or switches title
   const playerSection = document.getElementById("player-section");
   const nowPlayingTitle = document.getElementById("now-playing-title");
   if (playerSection) {
@@ -70,12 +73,12 @@
     syncPlayerState();
   }
 
-  // 3. Highlight active desktop & mobile nav links
+  // 4. Highlight active desktop & mobile nav links
   document.querySelectorAll(".fx-nav-link, .mobile-nav-btn[data-fx-page]").forEach((link) => {
     link.classList.toggle("active", link.dataset.fxPage === page);
   });
 
-  // 4. Logo click returns to Home on sub-pages
+  // 5. Logo click returns to Home on sub-pages
   const logoBtn = document.getElementById("logo-btn");
   if (logoBtn && page !== "home") {
     logoBtn.addEventListener("click", () => {
@@ -83,7 +86,7 @@
     });
   }
 
-  // 5. Dedicated Sports page: forward movie search to Home
+  // 6. Sub-page initial tab routing
   if (page === "sports") {
     const searchForm = document.getElementById("search-form");
     const searchInput = document.getElementById("search-input");
@@ -95,20 +98,22 @@
       });
     }
   } else {
-    // 6. Auto-open the matching catalog tab on Movies / TV / Anime / My List pages
-    //    (ONLY when the user does not already have an active ?cat=, ?q=, or player open)
     const tabMap = {
-      movies: '#tabs-bar .tab[data-endpoint="/movie/now_playing"]',
-      tv: '#tabs-bar .tab[data-endpoint="/trending/tv/week"]',
+      movies: '#tabs-bar .tab[data-endpoint="/discover/movie"][data-params=""]',
+      tv: '#tabs-bar .tab[data-endpoint="/discover/tv"][data-params=""]',
       anime: '#tabs-bar .tab[data-params*="with_genres=16&with_original_language=ja"]',
       "my-list": '#tabs-bar .tab[data-mode="watchlist"]'
     };
 
     const activateTargetTab = () => {
       const p = new URLSearchParams(window.location.search);
-      const hasCustomState = p.has("q") || p.has("cat") || p.has("movie") || p.has("tv") || /^\/(movie|tv)\//.test(location.pathname);
+      const hasCustomState =
+        p.has("q") ||
+        p.has("cat") ||
+        p.has("movie") ||
+        p.has("tv") ||
+        /^\/(movie|tv)\//.test(location.pathname);
 
-      // Handle forwarded search query (?q=...) from /sports or refresh on a search
       const q = p.get("q");
       if (q) {
         const input = document.getElementById("search-input");
@@ -124,10 +129,8 @@
       if (hasCustomState) return;
 
       const selector = tabMap[page];
-      if (selector) {
-        const btn = document.querySelector(selector);
-        if (btn) btn.click();
-      }
+      const btn = selector ? document.querySelector(selector) : null;
+      if (btn) btn.click();
     };
 
     if (document.readyState === "loading") {
@@ -137,7 +140,7 @@
     }
   }
 
-  // 7. Closable Telegram Backup Domain Popup (never pops up when refreshing into a live match or movie/TV player)
+  // 7. Closable Telegram Backup Popup (never blocks direct watch/match links)
   const tgPopup = document.getElementById("fx-tg-popup");
   if (tgPopup) {
     const TG_KEY = "fx_tg_backup_seen_v1";
@@ -146,32 +149,40 @@
       try { sessionStorage.setItem(TG_KEY, "1"); } catch (_) {}
     };
 
-    const btnClose = document.getElementById("fx-tg-close");
-    const btnLater = document.getElementById("fx-tg-later");
-    const btnJoin = document.getElementById("fx-tg-join-btn");
-
-    if (btnClose) btnClose.addEventListener("click", closeTgPopup);
-    if (btnLater) btnLater.addEventListener("click", closeTgPopup);
-    if (btnJoin) btnJoin.addEventListener("click", closeTgPopup);
+    ["fx-tg-close", "fx-tg-later", "fx-tg-join-btn"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", closeTgPopup);
+    });
     tgPopup.addEventListener("click", (e) => {
       if (e.target === tgPopup) closeTgPopup();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && tgPopup.classList.contains("open")) {
-        closeTgPopup();
-      }
+      if (e.key === "Escape" && tgPopup.classList.contains("open")) closeTgPopup();
     });
 
     let alreadySeen = false;
     try { alreadySeen = sessionStorage.getItem(TG_KEY) === "1"; } catch (_) {}
+
+    const showTgPopup = () => {
+      const spModalEl = document.getElementById("sp-modal");
+      const spModalOpen = Boolean(spModalEl && spModalEl.classList.contains("open"));
+      const moviePlayerOpen = document.body.classList.contains("fx-player-open");
+      if (!spModalOpen && !moviePlayerOpen) {
+        tgPopup.classList.add("open");
+      }
+    };
+
+    // Only show after a user interaction (click or scroll), never on initial page load
     if (!alreadySeen && !isWatchRoute && !isMatchRoute) {
-      setTimeout(() => {
-        const spModalEl = document.getElementById("sp-modal"); const spModalOpen = Boolean(spModalEl && spModalEl.classList.contains("open"));
-        const moviePlayerOpen = document.body.classList.contains("fx-player-open");
-        if (!spModalOpen && !moviePlayerOpen) {
-          tgPopup.classList.add("open");
-        }
-      }, 650);
+      const onFirstInteraction = (e) => {
+        // Ignore clicks on the popup's own close/dismiss buttons
+        if (e.target && e.target.closest && e.target.closest("#fx-tg-popup")) return;
+        document.removeEventListener("click", onFirstInteraction, true);
+        window.removeEventListener("scroll", onFirstInteraction, { passive: true });
+        showTgPopup();
+      };
+      document.addEventListener("click", onFirstInteraction, true);
+      window.addEventListener("scroll", onFirstInteraction, { passive: true, once: true });
     }
   }
 })();

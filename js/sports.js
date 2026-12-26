@@ -7,9 +7,13 @@
 
   const S1_HOSTS = [
     "https://matchora.pro",
-    "https://matchora.st"
+    "https://matchora.st",
+    "https://matchora.link",
+    "https://matchora.cyou",
+    "https://pecufa.cyou",
+    "https://donani.cyou"
   ];
-  const S1_LABELS = ["Main", "Backup 1"];
+  const S1_LABELS = ["Main", "Backup 1", "Backup 2", "Backup 3", "Backup 4", "Backup 5"];
   const S2_API = "https://trendy448.st/api";
   const STORAGE_KEY = "fx_sp_state_v2";
 
@@ -489,27 +493,27 @@
   }
 
   async function fetchS1Json(path) {
-    if (state.useS1Proxy) {
-      return fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 7000);
-    }
-
-    const ordered = [state.activeS1Host, ...S1_HOSTS.filter((h) => h !== state.activeS1Host)];
-    for (const host of ordered) {
-      try {
-        const data = await fetchJsonWithTimeout(`${host}${path}`, 4500);
-        state.activeS1Host = host;
-        populateMirrorSelect();
-        return data;
-      } catch (_) {}
-    }
-
+    // Try parallel server-side mirror race first (fastest & avoids CORS/ISP blocks)
     try {
-      const data = await fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 6500);
+      const data = await fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 5500);
       state.useS1Proxy = true;
       return data;
     } catch (_) {}
 
-    throw new Error("Server unreachable");
+    // Direct browser mirror race fallback
+    try {
+      const winner = await Promise.any(
+        S1_HOSTS.map(async (host) => {
+          const data = await fetchJsonWithTimeout(`${host}${path}`, 4200);
+          return { host, data };
+        })
+      );
+      state.activeS1Host = winner.host;
+      populateMirrorSelect();
+      return winner.data;
+    } catch (_) {}
+
+    throw new Error("Sports feed temporarily unreachable");
   }
 
   async function fetchS2Json(path) {

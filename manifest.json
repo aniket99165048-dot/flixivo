@@ -1,12 +1,13 @@
 {
-  "name": "Flixivo — Movies & TV Series",
+  "name": "Flixivo \u2014 Movies, TV Series, Anime & Live Sports",
   "short_name": "Flixivo",
-  "description": "Stream trending movies, web series, Hindi, South Indian, Hollywood, and Anime in HD.",
+  "description": "Discover all movies, upcoming releases, TV series, Hindi, South Indian, Hollywood, Anime, and live sports schedules on Flixivo.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#08090e",
   "theme_color": "#E50914",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "icons": [
     {
       "src": "/favicon.png",
