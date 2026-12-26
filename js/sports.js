@@ -499,19 +499,6 @@
     throw new Error("Sports feed temporarily unreachable");
   }
 
-   async function fetchS1Json(path) {
-    // Use server-side proxy only (avoids browser CORS & Googlebot robots.txt errors)
-    try {
-      const data = await fetchJsonWithTimeout(`/api/sports?s=1&path=${encodeURIComponent(path)}&_t=${Date.now()}`, 6500);
-      state.useS1Proxy = true;
-      return data;
-    } catch (_) {}
-
-    throw new Error("Sports feed temporarily unreachable");
-  }
-
-  async function fetchS2Json(path) {
-
   async function fetchS2Json(path) {
     try {
       return await fetchJsonWithTimeout(`${S2_API}${path}`, 4800);
