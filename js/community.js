@@ -84,14 +84,13 @@
       provider: "google",
       options: { redirectTo: window.location.origin + window.location.pathname }
     });
-    if (error) toast(`Sign-in failed: ${error.message || "Check Google OAuth settings."}`);
+    if (error) toast("Sign-in failed. Check Google OAuth settings.");
   }
 
   async function signOut() {
     if (!sb) return;
-    const { error } = await sb.auth.signOut();
-    if (error) toast(`Sign-out error: ${error.message}`);
-    else toast("Signed out — guest mode active");
+    await sb.auth.signOut();
+    toast("Signed out");
   }
 
   function renderAuthButton() {
@@ -139,25 +138,14 @@
   // =====================================================
   // CROSS-DEVICE SYNC (My List, History, Watched Episodes)
   // =====================================================
-  function mergeLists(localArr, cloudArr, limit = 100, preferLatestTs = false) {
+  function mergeLists(localArr, cloudArr, limit = 100) {
     const map = new Map();
-    [...(localArr || []), ...(cloudArr || [])].forEach((item) => {
+    [...localArr, ...cloudArr].forEach((item) => {
       if (!item || !item.id) return;
       const key = `${item.media_type || "movie"}:${item.id}`;
-      if (!map.has(key)) {
-        map.set(key, item);
-      } else if (preferLatestTs) {
-        const existing = map.get(key);
-        const tNew = Number(item.lastWatchedAt || 0);
-        const tOld = Number(existing.lastWatchedAt || 0);
-        if (tNew > tOld) map.set(key, { ...existing, ...item });
-      }
+      if (!map.has(key)) map.set(key, item);
     });
-    const merged = Array.from(map.values());
-    if (preferLatestTs) {
-      merged.sort((a, b) => Number(b.lastWatchedAt || 0) - Number(a.lastWatchedAt || 0));
-    }
-    return merged.slice(0, limit);
+    return Array.from(map.values()).slice(0, limit);
   }
 
   function mergeWatched(localObj, cloudObj) {
@@ -184,7 +172,7 @@
 
     if (data) {
       setJson("fx_watchlist", mergeLists(localWatchlist, data.watchlist || [], 200));
-      setJson("fx_continue", mergeLists(localContinue, data.continue_watching || [], 30, true));
+      setJson("fx_continue", mergeLists(localContinue, data.continue_watching || [], 20));
       setJson("fx_watched", mergeWatched(localWatched, data.watched_episodes || {}));
     }
 

@@ -165,7 +165,33 @@
             hls.loadSource(url);
             hls.attachMedia(video);
 
+            const updateAudioMenu = () => {
+              const tracks = hls.audioTracks || [];
+              if (tracks.length <= 1) return;
+              const currentIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0;
+              const currentLabel = tracks[currentIdx]?.name || tracks[currentIdx]?.lang || "Default";
+              try {
+                artInstance.setting.update({
+                  name: "hls-audio",
+                  html: "Audio",
+                  tooltip: currentLabel,
+                  selector: tracks.map((t, tIdx) => ({
+                    default: tIdx === currentIdx,
+                    html: t.name || t.lang || `Track ${tIdx + 1}`,
+                    trackId: tIdx,
+                  })),
+                  onSelect(item) {
+                    hls.audioTrack = item.trackId;
+                    return item.html;
+                  },
+                });
+              } catch (_) {}
+            };
+
+            hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, updateAudioMenu);
+
             hls.on(window.Hls.Events.MANIFEST_PARSED, (_, data) => {
+              updateAudioMenu();
               if (!data || !data.levels || data.levels.length <= 1) return;
               const qualityList = [
                 { default: true, html: "Auto", level: -1 },
@@ -254,6 +280,9 @@
       if (opts.type === "tv") {
         params.set("s", String(opts.season || 1));
         params.set("e", String(opts.episode || 1));
+      }
+      if (opts.provider) {
+        params.set("provider", String(opts.provider));
       }
 
       const controller = new AbortController();
